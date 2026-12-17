@@ -1,0 +1,13 @@
+pixel_font.py（Clawd 小屋用的像素中文字表）出處說明
+
+字表裡的字形是從「俐方體11號」字型檔，用 tools\bake_font.py 轉成 1-bit 點陣資料，只保留小屋用到的字。
+
+- 原字型：俐方體11號（作者 ACh-K）
+- 官方來源：https://github.com/ACh-K/Cubic-11（取自 main 分支 fonts/ttf/，版本 v1.500）
+- 授權：SIL Open Font License 1.1，全文見同資料夾的 OFL.txt
+  （俐方體11號改自 JF Dot M+H 12／M+ BITMAP FONTS，同為自由授權，見 OFL.txt 開頭）
+
+依 OFL：
+- 字表是字型的衍生資料，以相同的 OFL 1.1 授權散布，散布時要附上 OFL.txt。
+- 不單獨販售字表或字型。
+- 字表不使用原字型的保留名稱作為名稱。

@@ -1,0 +1,8 @@
+{
+  "name": "clawd-link",
+  "displayName": "Clawd 連動",
+  "version": "1.1.0",
+  "description": "讓 Clawd 桌寵跟著 Claude Code 反應：打字、搜尋、等你回答、子代理幫忙。",
+  "author": { "name": "T0nyLar5" },
+  "keywords": ["clawd", "desktop-pet", "hooks"]
+}

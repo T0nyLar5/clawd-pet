@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [{ "type": "command", "command": "PY=$(command -v python || command -v python3); \"$PY\" -X utf8 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_files.py\"" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [{ "type": "command", "command": "PY=$(command -v python || command -v python3); \"$PY\" -X utf8 \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_syntax.py\"" }]
+      }
+    ]
+  }
+}

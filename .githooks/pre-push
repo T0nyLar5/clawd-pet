@@ -1,0 +1,5 @@
+#!/bin/sh
+# push 前自動檢查（內容在 tools/pre_push.py）。啟用：git config core.hooksPath .githooks
+PY=$(command -v python || command -v python3)
+[ -z "$PY" ] && { echo "pre-push: 找不到 python，無法檢查，取消 push" >&2; exit 1; }
+exec "$PY" -X utf8 tools/pre_push.py "$@"

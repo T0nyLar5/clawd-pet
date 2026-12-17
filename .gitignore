@@ -1,0 +1,18 @@
+# 打包產物：用 打包.bat 隨時能重新做出來
+Clawd/
+build/
+*.spec
+
+# 個人設定與執行時才產生的檔案
+/settings.json
+/src/settings.json
+error.log
+__pycache__/
+frames_*.png
+
+# Obsidian 筆記軟體的設定
+.obsidian/
+
+# tools\house_shot.py 的截圖
+house_*.png
+/release/

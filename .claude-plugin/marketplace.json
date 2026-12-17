@@ -1,0 +1,14 @@
+{
+  "name": "clawd-pet",
+  "description": "Clawd 桌寵的插件市集",
+  "owner": {
+    "name": "T0nyLar5"
+  },
+  "plugins": [
+    {
+      "name": "clawd-link",
+      "source": "./claude-plugin/clawd-link",
+      "description": "讓 Clawd 桌寵跟著 Claude Code 反應：打字、搜尋、等你回答、子代理幫忙。"
+    }
+  ]
+}

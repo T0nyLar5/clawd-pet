@@ -1,0 +1,4 @@
+# .bat 一定要用 Windows 換行，否則 cmd 可能讀錯
+*.bat text eol=crlf
+*.ico binary
+*.command text eol=lf
