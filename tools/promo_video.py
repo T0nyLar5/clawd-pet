@@ -658,7 +658,7 @@ def coin_dt():
 
 def events6(start, dur):
     B = {n: beat_at(S6_BEATS, n) for n, _ in S6_BEATS}
-    ev = [(B['run'], 'run', {'dur': RUN_T}), (B['jump'], 'hop', {'vol': 0.6}), (B['jump'] + coin_dt(), 'coin', {}),
+    ev = [(B['run'], 'run', {'dur': RUN_T}), (B['jump'], 'hop', {'vol': 0.6}), (B['jump'] + coin_dt(), 'coin', {'vol': 0.55}),
           (B['bounce'], 'land', {'vol': 0.7})]
     if J6_BT: ev.append((B['land'], 'land', {'vol': 0.25}))
     return ev
