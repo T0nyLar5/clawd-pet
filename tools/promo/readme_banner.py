@@ -1,9 +1,9 @@
 """README 最上方的標題動圖：Clawd 從土堆鑽出來、左看右看、揮手打招呼、開心冒愛心、再鑽回去（無縫循環）。
 
 用法：
-    python -X utf8 tools\\readme_banner.py      → docs\\images\\clawd_banner.gif
+    python -X utf8 tools\\promo\\readme_banner.py      → docs\\images\\clawd_banner.gif
                                                  ＋預覽 promo\\banner_preview_light.png／banner_preview_dark.png
-畫法和宣傳短片（tools\\promo_video.py）同一套：Clawd 用主程式的 compose 和真的姿勢（burrow_pose、welcome_pose、
+畫法和宣傳短片（tools\\promo\\promo_video.py）同一套：Clawd 用主程式的 compose 和真的姿勢（burrow_pose、welcome_pose、
 reaction_pose）畫，土堆用主程式的 Grid（比影片的大一號、頂上有亮面）。背景透明（GitHub 淺色、深色主題都要好看），GIF 只有一位元透明，
 所以只畫不透明的像素、整數倍放大，沒有半透明邊。需要 ffmpeg（palettegen／paletteuse）。
 

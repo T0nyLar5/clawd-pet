@@ -4,7 +4,7 @@ promo_video.py 會把時間軸上的事件 [(秒, 音效名, 參數), ...] 交�
 每個音效是 SOUNDS 裡的一個函式，回傳 [-1, 1] 的浮點數取樣；參數（例如 dur、vol）由事件帶進來。
 調音色：改各函式裡的頻率、長度、音量（amp）。整體音量偏輕，峰值最多 PEAK_DB（-3 dBFS 以下，留給之後配音樂）。
 
-單獨試聽：python -X utf8 tools\\promo_sfx.py [輸出資料夾]   → 每個音效各存一個 wav
+單獨試聽：python -X utf8 tools\\promo\\promo_sfx.py [輸出資料夾]   → 每個音效各存一個 wav
 """
 import array, math, os, random, sys, wave
 
@@ -301,7 +301,7 @@ def peak_db(samples):
 
 
 if __name__ == '__main__':                     # 每個音效各存一個 wav 試聽
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'promo', 'sfx_test')
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'promo', 'sfx_test')
     os.makedirs(out, exist_ok=True)
     for name, fn in SOUNDS.items():
         s = mix([(0.05, name, {})], 0.1 + len(fn()) / SR, normalize=False)

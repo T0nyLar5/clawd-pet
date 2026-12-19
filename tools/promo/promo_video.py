@@ -1,16 +1,16 @@
 """宣傳短片的場景渲染器：把「像素桌面小劇場」畫成逐格 PNG（1920×1080、30 FPS）。
 
 用法：
-    python -X utf8 tools\\promo_video.py [--scenes 1-8] [--out 資料夾] [--keyframes] [--mp4]
+    python -X utf8 tools\\promo\\promo_video.py [--scenes 1-8] [--out 資料夾] [--keyframes] [--mp4]
 預設輸出到 repo 根目錄的 promo\\frames\\frame_0000.png …（檔名是全片的格數，只畫幾幕也對得上）。
 --keyframes 另外輸出幾張關鍵畫面（960×540）和總覽 promo\\keyframes\\sheet.png。
-每次出影格都會順便混出音效 promo\\sfx.wav（tools\\promo_sfx.py 合成的 8-bit 音效）並印出事件清單。
-接著用 tools\\promo_music.py 寫原創配樂 promo\\music.wav，和音效混成 promo\\mix.wav，並畫音量包絡圖 music_env.png
+每次出影格都會順便混出音效 promo\\sfx.wav（tools\\promo\\promo_sfx.py 合成的 8-bit 音效）並印出事件清單。
+接著用 tools\\promo\\promo_music.py 寫原創配樂 promo\\music.wav，和音效混成 promo\\mix.wav，並畫音量包絡圖 music_env.png
 （--no-music 不做配樂）。
 --mp4 輸出完影格後呼叫 ffmpeg 合成（H.264、yuv420p、30 FPS、不縮放，聲音 AAC 192k）：
       promo\\clawd_promo.mp4（配樂＋音效）、clawd_promo_sfx.mp4（只有音效）、clawd_promo_silent.mp4（無聲）；
       找不到 ffmpeg 只印提示。promo\\ 裡使用者自己放的檔案（mp3、clawd_promo_music.mp4）不會動到。
-影片用到的腳本都放 tools\\，拆出輔助模組的話檔名以 promo_ 開頭。
+影片用到的腳本都放 tools\\promo\\，拆出輔助模組的話檔名以 promo_ 開頭。
 
 畫法：
 - 背景（桌布、視窗、工作列、游標）畫在 W×H = 480×270 的邏輯畫布，最近鄰放大 PX = 4 倍。
@@ -30,7 +30,7 @@ import argparse, importlib.machinery, importlib.util, math, os, shutil, subproce
 
 from PIL import Image, ImageDraw
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(REPO, 'src')
 sys.path.insert(0, SRC)
 
@@ -1255,7 +1255,7 @@ def make_sfx(scenes, t0, t1, path):
 
 
 def make_music(t0, t1, sfx_wav, pdir):
-    """配樂（tools\\promo_music.py）：寫 music.wav（已調成混音裡的音量）、和音效混好的 mix.wav、音量包絡圖 music_env.png。
+    """配樂（tools\\promo\\promo_music.py）：寫 music.wav（已調成混音裡的音量）、和音效混好的 mix.wav、音量包絡圖 music_env.png。
     回傳 mix.wav 的路徑"""
     import promo_music
     music, hits = promo_music.compose_music(sys.modules[__name__], t0, t1)

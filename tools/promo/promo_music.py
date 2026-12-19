@@ -10,7 +10,7 @@
 改了影片的節奏，重跑一次音樂就會跟著移。
 
 用法：
-    python -X utf8 tools\\promo_music.py        → promo\\music.wav（只有音樂）、promo\\mix.wav（音樂＋音效）、
+    python -X utf8 tools\\promo\\promo_music.py        → promo\\music.wav（只有音樂）、promo\\mix.wav（音樂＋音效）、
                                                 promo\\music_env.png（音量包絡圖）；要先有 promo\\sfx.wav
 平常由 promo_video.py 在出影格時一起呼叫（--no-music 可以不做）。
 """
@@ -500,7 +500,7 @@ def main():
     import promo_video as V
     pdir = os.path.join(V.REPO, 'promo')
     wav = os.path.join(pdir, 'sfx.wav')
-    if not os.path.exists(wav): sys.exit('找不到 promo\\sfx.wav：先跑一次 python -X utf8 tools\\promo_video.py --no-music')
+    if not os.path.exists(wav): sys.exit('找不到 promo\\sfx.wav：先跑一次 python -X utf8 tools\\promo\\promo_video.py --no-music')
     V.make_music(0.0, V.SCENES[-1][1] + V.SCENES[-1][2], wav, pdir)
 
 
