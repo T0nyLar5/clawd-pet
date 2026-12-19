@@ -145,4 +145,4 @@ Claude Code ──事件──▶ hook 腳本 clawd_hook.py ──寫──▶ %
 
 ## 安裝與維護
 
-安裝／停用的指令寫在 [README](../README.md) 的「跟 Claude Code 連動」一節。用本機資料夾當市集時是直接讀檔案（不複製快取），所以改了 hook 腳本或 `hooks.json` 之後，下個 session 或 `/reload-plugins` 就生效，不必改 `version`。**但從 GitHub 裝的人靠 `plugin.json` 的 `version` 判斷有沒有新版：改了插件（hook 腳本、`hooks.json`）要 push 給別人時，記得把版本號往上加**（小改加第三位、新行為加第二位，例如唯讀指令拿放大鏡是 1.0.0→1.1.0）。狀態檔裡只有狀態、時間和 id，不含你的訊息或工具內容。
+安裝／停用的指令寫在 [README](../README.md) 的「Claude Code 插件」一節。用本機資料夾當市集時是直接讀檔案（不複製快取），所以改了 hook 腳本或 `hooks.json` 之後，下個 session 或 `/reload-plugins` 就生效，不必改 `version`。**但從 GitHub 裝的人靠 `plugin.json` 的 `version` 判斷有沒有新版：改了插件（hook 腳本、`hooks.json`）要 push 給別人時，記得把版本號往上加**（小改加第三位、新行為加第二位，例如唯讀指令拿放大鏡是 1.0.0→1.1.0）。狀態檔裡只有狀態、時間和 id，不含你的訊息或工具內容。

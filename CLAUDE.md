@@ -31,6 +31,7 @@
 | `tools\outline.py` | 程式地圖：`python tools\outline.py [關鍵字]` 現查段落與函式（見[程式結構與流程](docs/01-程式結構與流程.md)） |
 | `tools\frames.py` | 逐格截圖：`python -X utf8 tools\frames.py <反應>` 把一段反應動畫畫成拼圖 PNG（也可用 `/clawd-frames`） |
 | `tools\promo_video.py`、`tools\promo_sfx.py`、`tools\promo_music.py` | 宣傳短片：用主程式的姿勢逐格畫出 29.5 秒像素小劇場，加合成音效和原創配樂。`python -X utf8 tools\promo_video.py --mp4` 輸出到 `promo\`（不納入 git，要 ffmpeg） |
+| `tools\readme_banner.py` | README 最上方的標題動圖：輸出 `docs\images\clawd_banner.gif`（透明背景、無縫循環，要 ffmpeg） |
 | `.claude\` | Claude Code 專案設定（納入 git）：`settings.json` 的 hooks（擋手改 `pixel_font.py`／`Clawd\`、改完 Python 檔自動檢查語法，腳本在 `hooks\`）、`agents\clawd-dev.md`（派工用的實作子代理，規則都寫在裡面）、`skills\`（`/clawd-ship` 收尾、`/clawd-frames` 逐格截圖） |
 | `啟動Clawd.bat` | 開發用：用 `pythonw` 直接跑 `src\clawd_pet.pyw`，改完馬上看結果。Windows 的 `.pyw` 不一定有關聯到 Python，用這個 .bat 最保險 |
 | `啟動Clawd.command` | Mac 用的 `啟動Clawd.bat`：在 Finder 雙擊，自動找 Tk 8.6 以上的 Python 來跑 |
@@ -40,7 +41,7 @@
 | `build\` | PyInstaller 的暫存檔，可以刪 |
 | `settings.json` | 自動產生，記住使用者的設定（見[設定檔](docs/07-設定檔.md)）。注意 **`.pyw` 版和 exe 版各有一份**：一份在 `src\` 裡，一份在 `Clawd\` 裡 |
 | `error.log` | 執行中出錯才會產生，裡面是完整的 traceback。一樣在執行的那個版本旁邊（`src\` 或 `Clawd\`） |
-| `README.md`、`README.zh-TW.md` | 給使用者看的說明（英文、繁中，兩份要同步） |
+| `README.md` | 給使用者看的說明，英文在上、繁中在下（同一個檔，用連結跳轉；兩段內容要同步） |
 | `LICENSE` | MIT（Clawd 角色本身不在範圍內，見 README 的 Disclaimer） |
 | `CLAUDE.md` | 本文件 |
 | `.gitignore`、`.gitattributes` | 本資料夾是 git 儲存庫，遠端在 GitHub（公開 repo `T0nyLar5/clawd-pet`）；**push 前先問使用者**。`Clawd\`、`build\`、`settings.json`、`error.log` 不納入版本控制；`.bat` 固定用 CRLF 換行 |
