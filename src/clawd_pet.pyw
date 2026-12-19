@@ -2352,6 +2352,12 @@ if __name__ == '__main__':
     if '--icon' in sys.argv:
         make_icon(sys.argv[sys.argv.index('--icon') + 1]); sys.exit(0)
     selftest = '--selftest' in sys.argv
+    if selftest:
+        # 和外面的環境隔開：真的全螢幕程式（看影片、玩遊戲）會讓 Clawd 躲起來、選單關掉；
+        # 真的 Claude Code 正在跑時狀態檔有內容，會蓋掉測試設好的塔和連動狀態
+        fullscreen_app = lambda hwnd: False
+        if not os.environ.get('CLAWD_CC_FILE'):
+            CC_PATH = os.path.join(os.path.dirname(CC_PATH), 'clawd_cc_selftest_%d.json' % os.getpid())
     def pump_window_events(R, limit=500):
         """自我測試用：只派送視窗事件（Mac 的全域熱鍵也在這裡），直到佇列空了。
         不用 R.update()：它會連排好的計時器（後面的其他測試）一起跑"""

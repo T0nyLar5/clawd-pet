@@ -16,3 +16,6 @@ frames_*.png
 # tools\house_shot.py 的截圖
 house_*.png
 /release/
+
+# tools\promo_video.py 輸出的宣傳短片影格
+/promo/
