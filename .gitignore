@@ -19,3 +19,6 @@ house_*.png
 
 # tools\promo_video.py 輸出的宣傳短片影格
 /promo/
+
+# 宣傳短片、標題動圖的腳本：只留在本機
+/tools/promo/
