@@ -13,38 +13,38 @@
 
 **程式都放在 `src\`**（下表沒寫路徑的 `.py`／`.pyw`／`lang\`／`clawd.ico` 都在 `src\` 底下）；根目錄只留文件、啟動／打包腳本、`tools\`、`docs\`、`licenses\`、`claude-plugin\`、`Clawd\`。
 
-| 檔案 | 說明 |
-|---|---|
-| `clawd_pet.pyw` | 整支程式（行數用 `wc -l src/clawd_pet.pyw` 查）。**要改 Clawd 優先改這個檔** |
-| `pet_platform.py`、`platform_win.py`、`platform_mac.py` | 平台層：`pet_platform` 依系統選一個，兩邊函式名稱一樣。Win32 的東西全在 `platform_win.py`（原本在主程式開頭，原封不動搬過來）；Mac 版另有 `Sprite`（本體和塔用的原生透明視窗） |
-| `clawd_house.py` | 設定視窗「Clawd 小屋」（純 tkinter `Toplevel` + 一張 Canvas 圖，「地洞收藏室」像素風，掛在主程式的 `self.root` 底下）。由 `App.open_house()` 載入，開關都呼叫 App 的 `toggle_*`／`set_mode`／`set_size` |
-| `pixel_ui.py` | 像素 UI 共用工具：邏輯畫布 `Surface`（畫好再整數倍 `copy -zoom`）、像素字、Clawd 小圖、共用圖示。小屋在用；也有像素右鍵選單 `PixelMenu`（見[視窗設定](docs/03-視窗設定.md)） |
-| `pixel_font.py` | 烤好的像素中文字表（自動產生，**不要手改**）。字形取自俐方體11號（OFL 1.1），授權和出處在 `licenses\` |
-| `tools\bake_font.py` | 從字型檔重新烤 `pixel_font.py`：`python -X utf8 tools\bake_font.py <字型.ttf>`。**改了 `lang\` 裡的文字就要重跑**（會自動收集所有語言檔的字）（漏烤的字 `--selftest` 會抓到）。字型原檔不放進專案 |
-| `lang\` | 介面文字，每種語言一個 JSON（`zh-TW.json` 是基準，缺的退回繁中）。見[多語言](docs/17-多語言.md) |
-| `i18n.py` | 載入語言檔、`t('鍵名')`、系統語言對應 |
-| `tools\lang_check.py`、`tools\house_shot.py` | 檢查翻譯（漏鍵、格式參數、超寬）；把小屋每頁畫成一張 PNG |
-| `licenses\` | `OFL.txt`（字型授權全文）和 `pixel_font_出處.txt`，打包時一起帶進 exe |
-| `claude-plugin\` | Claude Code 插件 `clawd-link`（市集檔在 repo 最上層的 `.claude-plugin\marketplace.json`，市集名 `clawd-pet`）：hook 腳本把 Claude 的動作寫進 `%TEMP%\clawd_cc.json`，Clawd 讀它做出反應（見[Claude Code 連動](docs/15-Claude-Code連動.md)）。納入 git |
-| `tools\pre_push.py`、`.githooks\pre-push` | push 前自動檢查（git hook，人和 Claude 推都會跑）：信箱要是 noreply、新增內容不能有本機使用者路徑／帳號名／私人信箱、不能推封存的舊歷史，再跑 `test_hook.py`，改到 `src\` 時跑 `--selftest`。clone 後執行一次 `git config core.hooksPath .githooks` 啟用。**不要用 `--no-verify` 跳過** |
-| `tools\test_hook.py` | 測 `clawd_hook.py` 的唯讀指令判斷（`python -X utf8 tools\test_hook.py`，印 OK 才算過） |
-| `tools\outline.py` | 程式地圖：`python tools\outline.py [關鍵字]` 現查段落與函式（見[程式結構與流程](docs/01-程式結構與流程.md)） |
-| `tools\frames.py` | 逐格截圖：`python -X utf8 tools\frames.py <反應>` 把一段反應動畫畫成拼圖 PNG（也可用 `/clawd-frames`） |
-| `tools\promo\`（promo_video、promo_sfx、promo_music） | 宣傳短片：用主程式的姿勢逐格畫出 29.5 秒像素小劇場，加合成音效和原創配樂。`python -X utf8 tools\promo\promo_video.py --mp4` 輸出到 `promo\`（腳本和輸出都只留在本機、不納入 git，要 ffmpeg） |
-| `tools\promo\readme_banner.py` | README 最上方的標題動圖：輸出 `docs\images\clawd_banner.gif`（透明背景、無縫循環，要 ffmpeg；腳本不納入 git，gif 本身有納入） |
-| `.claude\` | Claude Code 專案設定（納入 git）：`settings.json` 的 hooks（擋手改 `pixel_font.py`／`Clawd\`、改完 Python 檔自動檢查語法，腳本在 `hooks\`）、`agents\clawd-dev.md`（派工用的實作子代理，規則都寫在裡面）、`skills\`（`/clawd-ship` 收尾、`/clawd-frames` 逐格截圖） |
-| `啟動Clawd.bat` | 開發用：用 `pythonw` 直接跑 `src\clawd_pet.pyw`，改完馬上看結果。Windows 的 `.pyw` 不一定有關聯到 Python，用這個 .bat 最保險 |
-| `啟動Clawd.command` | Mac 用的 `啟動Clawd.bat`：在 Finder 雙擊，自動找 Tk 8.6 以上的 Python 來跑 |
-| `打包.bat` | 雙擊就重新打包出 `Clawd\Clawd.exe`（見[打包exe](docs/09-打包exe.md)） |
-| `clawd.ico` | exe 的圖示，由 `--icon` 指令畫出來（見[測試與重開](docs/08-測試與重開.md)） |
-| `Clawd\` | 打包結果。這是使用者平常開的那隻，**不要手動改裡面的東西**，每次打包都會整個重建 |
-| `build\` | PyInstaller 的暫存檔，可以刪 |
-| `settings.json` | 自動產生，記住使用者的設定（見[設定檔](docs/07-設定檔.md)）。注意 **`.pyw` 版和 exe 版各有一份**：一份在 `src\` 裡，一份在 `Clawd\` 裡 |
-| `error.log` | 執行中出錯才會產生，裡面是完整的 traceback。一樣在執行的那個版本旁邊（`src\` 或 `Clawd\`） |
-| `README.md` | 給使用者看的說明，英文在上、繁中在下（同一個檔，用連結跳轉；兩段內容要同步） |
-| `LICENSE` | MIT（Clawd 角色本身不在範圍內，見 README 的 Disclaimer） |
-| `CLAUDE.md` | 本文件 |
-| `.gitignore`、`.gitattributes` | 本資料夾是 git 儲存庫，遠端在 GitHub（公開 repo `T0nyLar5/clawd-pet`）；**push 前先問使用者**。`Clawd\`、`build\`、`settings.json`、`error.log` 不納入版本控制；`.bat` 固定用 CRLF 換行 |
+| 檔案                                                    | 說明                                                                                                                                                                                                           |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `clawd_pet.pyw`                                       | 整支程式（行數用 `wc -l src/clawd_pet.pyw` 查）。**要改 Clawd 優先改這個檔**                                                                                                                                                    |
+| `pet_platform.py`、`platform_win.py`、`platform_mac.py` | 平台層：`pet_platform` 依系統選一個，兩邊函式名稱一樣。Win32 的東西全在 `platform_win.py`（原本在主程式開頭，原封不動搬過來）；Mac 版另有 `Sprite`（本體和塔用的原生透明視窗）                                                                                            |
+| `clawd_house.py`                                      | 設定視窗「Clawd 小屋」（純 tkinter `Toplevel` + 一張 Canvas 圖，「地洞收藏室」像素風，掛在主程式的 `self.root` 底下）。由 `App.open_house()` 載入，開關都呼叫 App 的 `toggle_*`／`set_mode`／`set_size`                                                     |
+| `pixel_ui.py`                                         | 像素 UI 共用工具：邏輯畫布 `Surface`（畫好再整數倍 `copy -zoom`）、像素字、Clawd 小圖、共用圖示。小屋在用；也有像素右鍵選單 `PixelMenu`（見[視窗設定](docs/03-視窗設定.md)）                                                                                         |
+| `pixel_font.py`                                       | 烤好的像素中文字表（自動產生，**不要手改**）。字形取自俐方體11號（OFL 1.1），授權和出處在 `licenses\`                                                                                                                                              |
+| `tools\bake_font.py`                                  | 從字型檔重新烤 `pixel_font.py`：`python -X utf8 tools\bake_font.py <字型.ttf>`。**改了 `lang\` 裡的文字就要重跑**（會自動收集所有語言檔的字）（漏烤的字 `--selftest` 會抓到）。字型原檔不放進專案                                                                  |
+| `lang\`                                               | 介面文字，每種語言一個 JSON（`zh-TW.json` 是基準，缺的退回繁中）。見[多語言](docs/17-多語言.md)                                                                                                                                             |
+| `i18n.py`                                             | 載入語言檔、`t('鍵名')`、系統語言對應                                                                                                                                                                                       |
+| `tools\lang_check.py`、`tools\house_shot.py`           | 檢查翻譯（漏鍵、格式參數、超寬）；把小屋每頁畫成一張 PNG                                                                                                                                                                               |
+| `licenses\`                                           | `OFL.txt`（字型授權全文）和 `pixel_font_出處.txt`，打包時一起帶進 exe                                                                                                                                                           |
+| `claude-plugin\`                                      | Claude Code 插件 `clawd-link`（市集檔在 repo 最上層的 `.claude-plugin\marketplace.json`，市集名 `clawd-pet`）：hook 腳本把 Claude 的動作寫進 `%TEMP%\clawd_cc.json`，Clawd 讀它做出反應（見[Claude Code 連動](docs/15-Claude-Code連動.md)）。納入 git  |
+| `tools\pre_push.py`、`.githooks\pre-push`              | push 前自動檢查（git hook，人和 Claude 推都會跑）：信箱要是 noreply、新增內容不能有本機使用者路徑／帳號名／私人信箱、不能推封存的舊歷史，再跑 `test_hook.py`，改到 `src\` 時跑 `--selftest`。clone 後執行一次 `git config core.hooksPath .githooks` 啟用。**不要用 `--no-verify` 跳過** |
+| `tools\test_hook.py`                                  | 測 `clawd_hook.py` 的唯讀指令判斷（`python -X utf8 tools\test_hook.py`，印 OK 才算過）                                                                                                                                      |
+| `tools\outline.py`                                    | 程式地圖：`python tools\outline.py [關鍵字]` 現查段落與函式（見[程式結構與流程](docs/01-程式結構與流程.md)）                                                                                                                                 |
+| `tools\frames.py`                                     | 逐格截圖：`python -X utf8 tools\frames.py <反應>` 把一段反應動畫畫成拼圖 PNG（也可用 `/clawd-frames`）                                                                                                                              |
+| `tools\promo\`（promo_video、promo_sfx、promo_music）     | 宣傳短片：用主程式的姿勢逐格畫出 29.5 秒像素小劇場，加合成音效和原創配樂。`python -X utf8 tools\promo\promo_video.py --mp4` 輸出到 `promo\`（腳本和輸出都只留在本機、不納入 git，要 ffmpeg）                                                                         |
+| `tools\promo\readme_banner.py`                        | README 最上方的標題動圖：輸出 `docs\images\clawd_banner.gif`（透明背景、無縫循環，要 ffmpeg；腳本不納入 git，gif 本身有納入）                                                                                                                    |
+| `.claude\`                                            | Claude Code 專案設定（納入 git）：`settings.json` 的 hooks（擋手改 `pixel_font.py`／`Clawd\`、改完 Python 檔自動檢查語法，腳本在 `hooks\`）、`agents\clawd-dev.md`（派工用的實作子代理，規則都寫在裡面）、`skills\`（`/clawd-ship` 收尾、`/clawd-frames` 逐格截圖）      |
+| `啟動Clawd.bat`                                         | 開發用：用 `pythonw` 直接跑 `src\clawd_pet.pyw`，改完馬上看結果。Windows 的 `.pyw` 不一定有關聯到 Python，用這個 .bat 最保險                                                                                                                 |
+| `啟動Clawd.command`                                     | Mac 用的 `啟動Clawd.bat`：在 Finder 雙擊，自動找 Tk 8.6 以上的 Python 來跑                                                                                                                                                    |
+| `打包.bat`                                              | 雙擊就重新打包出 `Clawd\Clawd.exe`（見[打包exe](docs/09-打包exe.md)）                                                                                                                                                       |
+| `clawd.ico`                                           | exe 的圖示，由 `--icon` 指令畫出來（見[測試與重開](docs/08-測試與重開.md)）                                                                                                                                                         |
+| `Clawd\`                                              | 打包結果。這是使用者平常開的那隻，**不要手動改裡面的東西**，每次打包都會整個重建                                                                                                                                                                   |
+| `build\`                                              | PyInstaller 的暫存檔，可以刪                                                                                                                                                                                         |
+| `settings.json`                                       | 自動產生，記住使用者的設定（見[設定檔](docs/07-設定檔.md)）。注意 **`.pyw` 版和 exe 版各有一份**：一份在 `src\` 裡，一份在 `Clawd\` 裡                                                                                                                 |
+| `error.log`                                           | 執行中出錯才會產生，裡面是完整的 traceback。一樣在執行的那個版本旁邊（`src\` 或 `Clawd\`）                                                                                                                                                   |
+| `README.md`                                           | 給使用者看的說明，英文在上、繁中在下（同一個檔，用連結跳轉；兩段內容要同步）                                                                                                                                                                       |
+| `LICENSE`                                             | MIT（Clawd 角色本身不在範圍內，見 README 的 Disclaimer）                                                                                                                                                                   |
+| `CLAUDE.md`                                           | 本文件                                                                                                                                                                                                          |
+| `.gitignore`、`.gitattributes`                         | 本資料夾是 git 儲存庫，遠端在 GitHub（公開 repo `T0nyLar5/clawd-pet`）；**push 前先問使用者**。`Clawd\`、`build\`、`settings.json`、`error.log` 不納入版本控制；`.bat` 固定用 CRLF 換行                                                              |
 
 ---
 ## 文件目錄
