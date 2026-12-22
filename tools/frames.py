@@ -8,7 +8,7 @@
     python tools\\frames.py pet --fx heart
 
 <反應> 是 App.reaction_pose 認得的名字：dizzy / startle / happy / pet / huff / welcome / huh / stretch（勿擾結束伸懶腰）/ trip（出錯跌一跤）。
-另外 sleep 是睡覺的樣子（不是反應，加 --moon 就是勿擾中）。
+另外 sleep 是睡覺的樣子（不是反應，加 --moon 就是勿擾中，加 --dream carrot 就是夢泡泡）。
 秒數沒給就用程式裡的 <反應>_DUR 常數（例如 HUFF_DUR），找不到就 1.5 秒。
 每格下方不寫字；從左到右、由上到下是時間順序，終端機會印出每格的時間。
 """
@@ -35,6 +35,7 @@ def main():
     ap.add_argument('--fx', help='頭上的特效，例如 heart / bang / q')
     ap.add_argument('--wake', action='store_true', help='welcome 用：從睡著醒來的版本')
     ap.add_argument('--moon', action='store_true', help='頭上加勿擾的小月亮')
+    ap.add_argument('--dream', help='sleep 用：夢到什麼（carrot / bone / gem / coin / rock / worm）')
     ap.add_argument('--cols', type=int, default=8)
     ap.add_argument('--scale', type=int, default=5)
     ap.add_argument('-o', '--out')
@@ -61,7 +62,8 @@ def main():
         clock[0] = t0 + i / a.fps
         p = {'eyes': 'open'}
         if a.kind == 'sleep':                    # 睡覺（和 step_pet 的 sleep 一樣）
-            p.update(sit=True, eyes='closed', zzz=True, stretch=1 if m.math.sin(clock[0] * 2.5) > 0.3 else 0)
+            p.update(m.sleep_pose(i / a.fps))
+            if a.dream: p.pop('zzz', None); p['dream'] = m.dream_value(a.dream, i / a.fps)
         elif not app.reaction_pose(p, a.kind):
             sys.exit(f'reaction_pose 不認得「{a.kind}」')
         if a.moon: p['moon'] = True

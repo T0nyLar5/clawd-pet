@@ -67,7 +67,7 @@ Claude Code ──事件──▶ hook 腳本 clawd_hook.py ──寫──▶ %
 | `PreToolUse`：Edit／Write／MultiEdit／NotebookEdit／Bash／PowerShell | `state=type` | 坐下拿小鍵盤打字（`typing_pose`） |
 | `PreToolUse`：Read／Grep／Glob | `state=search` | 拿放大鏡左右掃，眼睛跟著看（`lens`） |
 | `PostToolUseFailure`（非中斷） | `oops=現在` | 縮眼睛（`> <`）、冒一滴汗滑下臉（`oops`，`OOPS_DUR` 1.4 秒） |
-| `Notification`（`permission_prompt`、`elicitation_dialog`、`elicitation_url_dialog`、`agent_needs_input`） | `state=ask` | 看著游標、舉手招手、偶爾小跳；頭上黃色「?」（`ask`） |
+| `Notification`（`permission_prompt`、`elicitation_dialog`、`elicitation_url_dialog`、`agent_needs_input`） | `state=ask` | 看著游標，小跳一下、揮 3 下手，再舉著手等 `ASK_REST` 秒，重複；頭上黃色「?」（`ask`） |
 | **有 `agent_id` 的** `PreToolUse`／`PostToolUseFailure` | 只改 `agents[agent_id]` 的 `state`／`ts`／`oops`（不存在就補一筆） | 那隻小 Clawd 打字／拿放大鏡／冒汗；大 Clawd 不動 |
 | `SubagentStart` | `agents` 加一筆；主代理 `state=idle`（`ask` 除外） | 新的小 Clawd 從上面掉下來疊上去，大 Clawd 被壓一下 |
 | `SubagentStop` | `agents` 刪掉這一筆（主代理 `ts` 不動） | 那隻揮手 → 往旁邊跳下去 → 落地「啵」消失，上面的往下補位 |

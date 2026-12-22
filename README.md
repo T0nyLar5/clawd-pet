@@ -19,7 +19,7 @@ A pixel-art Clawd that lives on your desktop. It runs on **Windows 10/11** and *
 
 ## Features
 
-- **Desktop-pet mode (default)**: Clawd drops from the top of the screen and lives on your taskbar. It strolls, sits, daydreams and sleeps. It hops between monitors, stands on top of your windows (and rides along when you drag them), and runs away when your cursor gets close.
+- **Desktop-pet mode (default)**: Clawd climbs out of the ground, sometimes holding up a little treasure, and lives on your taskbar. It strolls, sits, daydreams (with the odd blink, tiptoe or look around) and sleeps, sometimes with a dream bubble. It hops between monitors, stands on top of your windows (and rides along when you drag them), and runs away when your cursor gets close.
 - **Follow mode**: Clawd trots along at the bottom-right of your cursor, gets dizzy when you shake the mouse, sits down when you stop, and falls asleep after a while. Clicks pass straight through it.
 - **Play with it**: click it, pet it with the cursor, pick it up, shake it, throw it. Click it 10 times in a row and it sulks. Wave hello when you come back after being away.
 - **Do-not-disturb**: let it sleep for 30 min, 60 min or indefinitely.
@@ -109,7 +109,7 @@ Clawd is a character created by Anthropic. This is an unofficial fan project: it
 
 ## 功能
 
-- **桌寵模式（預設）**：Clawd 從螢幕上方掉下來，住在工作列上。會散步、坐著、發呆、睡覺；會在多個螢幕之間跑，會站到視窗上（你拖視窗它也跟著走），游標靠近就跑開。
+- **桌寵模式（預設）**：Clawd 從地底爬出來（有時會舉著挖到的小寶藏），住在工作列上。會散步、坐著、發呆（偶爾眨眨眼、踮踮腳、左右張望）、睡覺（有時會冒出夢泡泡）；會在多個螢幕之間跑，會站到視窗上（你拖視窗它也跟著走），游標靠近就跑開。
 - **跟隨模式**：Clawd 跟在游標右下方小跑步，滑鼠甩太快會暈，停下來會坐下、再久一點就睡著。點擊會穿透它。
 - **互動**：點它、用游標摸它、拎起來、甩、丟出去。連點 10 下它會賭氣；你離開很久回來，它會揮手歡迎。
 - **勿擾（讓我睡）**：睡 30 分、60 分或一直睡。

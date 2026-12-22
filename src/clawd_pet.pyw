@@ -81,6 +81,7 @@ KB, KBHI, KEYC, KEYON = '#4d4a57', '#7d7989', '#bdb7c9', '#8dffd9'
 ZC, HEART, BANG, QC, STAR, SWEAT, SPEED = '#e4eaff', '#ff6f91', '#ffd84a', '#9fd8ff', '#ffe066', '#8fd3ff', '#e8eef5'
 HOLE, SOIL, DUST = '#2b1a12', '#8a5a3c', '#eadfce'   # 鑽地：地洞、土粒、拍掉的灰塵
 LENS_RIM, LENS_GLASS, LENS_HANDLE = '#ffd84a', '#cfeeff', '#7a4a22'   # 放大鏡：金框、淡藍鏡片、木柄
+CLOUD = '#ffffff'                                    # 夢泡泡的底色
 PIP = '#e8eef5'                                      # 子代理太多時，塔頂「．．．」的小點
 
 # 爬出來時偶爾帶出來的小東西（左手舉著）：每格一個字元對應下面的顏色，'.' 是空的
@@ -99,7 +100,11 @@ ITEMS = {
 ITEM_KINDS = list(ITEMS) + ['worm']                # 蚯蚓是會扭的，另外畫
 
 
-def draw_item(gr, kind, x, y, now, dx=0, dy=0):
+# 夢泡泡是白底：骨頭原本的米白色會看不見，換深一點的
+DREAM_COL = dict(ITEM_COL, w='#d2b67e', s='#a98a52')
+
+
+def draw_item(gr, kind, x, y, now, dx=0, dy=0, cols=ITEM_COL):
     """在 (x, y)（小東西的底部中央）畫 kind。dx、dy 是被丟出去時的偏移"""
     x, y = x + dx, y + dy
     if kind == 'worm':                             # 一隻粉紅蚯蚓，6 節輪流上下扭
@@ -111,7 +116,7 @@ def draw_item(gr, kind, x, y, now, dx=0, dy=0):
     h, w = len(rows), len(rows[0])
     for j, r in enumerate(rows):
         for i, ch in enumerate(r):
-            if ch != '.': gr.px(x - w // 2 + i, y - h + 1 + j, 1, 1, ITEM_COL[ch])
+            if ch != '.': gr.px(x - w // 2 + i, y - h + 1 + j, 1, 1, cols[ch])
     if kind == 'gem' and int(now * 6) % 2 == 0:    # 寶石偶爾閃一下
         gr.px(x + 4, y - h - 1, 1, 1, '#ffffff'); gr.px(x - 5, y - h + 2, 1, 1, '#ffffff')
 
@@ -307,6 +312,8 @@ def draw_clawd(gr, x, y, p, legs):
     if not p.get('noarms'):                        # noarms：圖示小尺寸用，拿掉細手讓身體更大
         gr.px(x - 1, top + 3 + al, 2, 1, BODY); gr.px(x - 1, top + 4 + al, 2, 1, SH)
         gr.px(x + 15, top + 3 + ar, 2, 1, BODY); gr.px(x + 15, top + 4 + ar, 2, 1, SH)
+    if p.get('squash', 0) >= 2:                    # 壓很扁：往兩邊攤開（只變矮看起來像縮小，不像壓扁）
+        gr.px(x, top + 1, 1, h - 2, BODY); gr.px(x + 15, top + 1, 1, h - 2, SIDE); gr.px(x - 1, bot, 18, 1, SH)
     if p.get('grab'):                              # 爬出來：手往外伸、扒住地面
         gr.px(x - 2, top + 3 + al, 1, 1, BODY); gr.px(x + 17, top + 3 + ar, 1, 1, BODY)
     lx, ly, e = p.get('lx', 0), p.get('ly', 0), p.get('eyes', 'open')
@@ -352,6 +359,11 @@ def compose(p, now, effects=()):
         s = round(p['dust'] * 18)
         for yy in (top + 2, top + 5):
             gr.px(X0 - 3 - s, yy, 1, 1, DUST); gr.px(X0 + 18 + s, yy, 1, 1, DUST)
+
+    if p.get('puff') is not None and p['puff'] < PUFF_T:   # 重重落地：腳邊兩團灰塵貼著地往外滾，越滾越小
+        a = p['puff']; n = 2 if a < PUFF_T * 0.6 else 1
+        s = 1 + round(a * 20); yy = GH - 1 - n - (1 if a > PUFF_T * 0.3 else 0)
+        gr.px(X0 - 1 - s - n, yy, n, n, DUST); gr.px(X0 + 17 + s, yy, n, n, DUST)
 
     if p.get('keyboard'):                          # 小鍵盤
         kx, ky = X0 - 4, GH - 3
@@ -399,12 +411,20 @@ def compose(p, now, effects=()):
             gr.px(X0 + 17, yy, 1, 3, BANG); gr.px(X0 + 17, yy + 4, 1, 1, BANG)
         elif kind == 'q' and age < 0.9:
             gr.glyph(Q_G, X0 + 16, top - 7 - (1 if age < 0.06 else 0), QC)
+    if p.get('dream'):                             # 夢泡泡：(小東西, 第幾段 1～3, 秒)。先冒兩顆小圓點，再冒出泡泡
+        kind, stage, dt = p['dream']
+        gr.px(X0 + 14, top - 2, 1, 1, CLOUD)
+        if stage >= 2: gr.px(X0 + 16, top - 4, 2, 1, CLOUD)
+        if stage >= 3:
+            gr.px(X0 + 13, top - 13, 10, 8, CLOUD); gr.px(X0 + 12, top - 12, 12, 6, CLOUD)
+            draw_item(gr, kind, X0 + 18, top - (8 if kind in ('bone', 'worm') else 7), dt, cols=DREAM_COL)
     gr.outline()
-    if p.get('zzz'):                               # Z 用陰影不用外框，字中間才不會被填滿
+    z = p.get('zzz')                               # 睡覺的兩個 Z 接連往上飄：值 = 飄到第幾秒（True = 照現在的時間）
+    if z is not None and z is not False:           # Z 用陰影不用外框，字中間才不會被填滿
         for k in range(2):
-            age = (now - k * 1.3) % 2.6
-            zx = X0 + 12 + age * 2.4 + math.sin(age * 3) * 0.8
-            zy = top - 3 - age * 4.5
+            age = ((now if z is True else z) - k * Z_CYCLE / 2) % Z_CYCLE
+            zx = round(X0 + 12 + age * 2.4 + math.sin(age * 3) * 0.8)   # 先取整再畫：剛好在 .5 時一列一列各自四捨五入會把字拉歪
+            zy = round(top - 3 - age * 4.5)
             g = Z4 if age < 1.2 else Z5
             gr.glyph(g, zx + 1, zy + 1, OUTLINE); gr.glyph(g, zx, zy, ZC)
     if hole:                                       # 地洞畫在最底一列、外框之後：身體像是從一條黑縫裡進出
@@ -465,6 +485,102 @@ def show_pose(kind, t, dur):
             'item_dx': -round(18 * u), 'item_dy': round(-10 * u + 26 * u * u)}
 
 
+# 睡覺：SLEEP_CYCLE 秒一輪，吸氣（撐高）→ 吐氣（扁一點）→ 停一下；兩個 Z 照自己的節奏（每個飄 Z_CYCLE 秒）接連往上飄
+SLEEP_CYCLE, Z_CYCLE = 3.6, 2.6
+
+def sleep_pose(t):
+    """睡著第 t 秒的姿勢。Z 的時間量化到 0.1 秒（一次最多移動半格，看不出差別），中間的格子不用重畫"""
+    u = t % SLEEP_CYCLE
+    p = {'sit': True, 'eyes': 'closed', 'zzz': round(t % Z_CYCLE, 1)}
+    if 0.4 <= u < 1.5: p['stretch'] = 1
+    elif 2.2 <= u < 3.2: p['squash'] = 1
+    return p
+
+
+# 夢泡泡：睡一陣子後偶爾夢到地底挖過的小東西（取代 Z），醒來馬上消失
+DREAM_DUR = 4.0                                    # 一個夢幾秒
+DREAM_FIRST, DREAM_GAP = (12, 30), (40, 120)       # 睡著後多久做第一個夢、兩個夢之間隔多久（秒，隨機）
+
+def dream_value(kind, t):
+    """夢到第 t 秒時 pose['dream'] 的值；只有會動的（蚯蚓、寶石）才帶時間，其他的不用一直重畫"""
+    stage = 1 if t < 0.3 or t >= DREAM_DUR - 0.2 else (2 if t < 0.6 else 3)
+    return (kind, stage, round(t, 1) if kind in ('worm', 'gem') and stage == 3 else 0)
+
+
+# 被嚇到：直接彈高 → 落地略扁 → 恢復
+STARTLE_DUR, STARTLE_AIR, STARTLE_HOP = 0.6, 0.34, 6   # 總長、在空中幾秒、跳幾格高
+
+def startle_pose(t):
+    if t < STARTLE_AIR:
+        u = t / STARTLE_AIR
+        return {'eyes': 'wide', 'al': -4, 'ar': -4, 'hop': max(2, round(math.sin(math.pi * u) * STARTLE_HOP)),
+                'stretch': 2 if u < 0.4 else 1}
+    if t < STARTLE_AIR + 0.14: return {'eyes': 'wide', 'squash': 1 if t > STARTLE_AIR + 0.08 else 2, 'al': 0, 'ar': 0}
+    return {'eyes': 'wide'}
+
+
+# 跳躍：蹲 → 上升 → 最高點 → 下墜 → 落地（依衝擊速度壓扁 1～3 格）→ 回彈。速度都是「px／秒 ÷ DPI 倍率」
+CROUCH_T = 0.25                                    # 起跳前蹲幾秒
+AIR_FLOAT = 250                                    # 上下速度小於這個算「最高點」
+LAND_HARD, LAND_HARDER = 500, 1000                 # 落地速度超過多少壓 2 格／3 格（也才有灰塵和回彈）
+LAND_STEP, PUFF_T = 0.08, 0.28                     # 壓扁每格維持幾秒、灰塵幾秒
+LAND_MAX = LAND_STEP * 4                           # 最長的落地動畫（壓 3 格）
+
+def crouch_pose(left, d):
+    """起跳前還剩 left 秒：先縮一下，再蹲到底。d = 往哪邊跳"""
+    k = 1 if left > CROUCH_T / 2 else 2
+    return {'squash': k, 'eyes': 'squint', 'al': k, 'ar': k, 'lx': d}
+
+def air_pose(v):
+    """在空中，v = 往下的速度：往上衝時拉長、手被甩在下面；最高點飄一下；往下掉時手被風吹高"""
+    if v < -AIR_FLOAT: return {'eyes': 'open', 'ly': -1, 'stretch': 2, 'al': 2, 'ar': 2}
+    if v > AIR_FLOAT: return {'eyes': 'wide', 'stretch': 1, 'al': -3, 'ar': -3}
+    return {'eyes': 'wide', 'al': -1, 'ar': -1}
+
+def land_level(v):
+    return 3 if v > LAND_HARDER else (2 if v > LAND_HARD else 1)
+
+def land_len(lv):
+    """落地動畫幾秒"""
+    return 0.12 if lv < 2 else LAND_STEP * (lv + 1)
+
+def land_pose(t, lv):
+    """落地後第 t 秒，lv = 壓幾格（1 輕輕的，只扁一下；2、3 每 LAND_STEP 秒少扁一格，最後往上彈一下）"""
+    if t < 0 or t >= max(land_len(lv), PUFF_T if lv >= 2 else 0): return {}
+    p = {'puff': round(t, 2)} if lv >= 2 and t < PUFF_T else {}
+    if t >= land_len(lv): return p
+    if lv < 2: p['squash'] = 1; return p
+    k = lv - int(t / LAND_STEP)
+    if k > 0: p['squash'] = k
+    else: p['stretch'] = 1
+    if k >= 2: p['eyes'] = 'squint'
+    return p
+
+
+# 揮手：手很短，所以靠大幅度、慢一點、揮幾下停一下，才像揮手不像發抖
+WAVE_T, WAVE_N = 0.4, 3                            # 揮一下（上→下→上）幾秒、連揮幾下
+WAVE_REST = 0.4                                    # 歡迎時：揮完停幾秒
+ASK_REST = 1.4                                     # 等你批准時：揮完舉著手停幾秒（像舉手發問）
+
+def wave_arm(t, rest):
+    """揮手第 t 秒，手的上下位置（-4 最高～0 最低）；停的時候手舉著"""
+    u = t % (WAVE_T * WAVE_N + rest)
+    return -4 if u >= WAVE_T * WAVE_N else round(-2 - 2 * math.cos(2 * math.pi * u / WAVE_T))
+
+
+# 發呆時的小動作：每 FIDGET_EVERY 秒（隨機）做一個。名稱 → 幾秒
+FIDGET_EVERY = (8, 20)
+FIDGETS = {'blink': 0.36, 'tiptoe': 0.8, 'look': 1.1}
+
+def fidget_pose(kind, t):
+    """小動作第 t 秒要蓋上去的姿勢：blink 連眨兩下、tiptoe 踮腳兩次、look 左看右看"""
+    if kind == 'blink': return {'eyes': 'closed'} if t < 0.12 or t >= 0.24 else {}
+    if kind == 'tiptoe': return {'legs': 3, 'al': -1, 'ar': -1} if t < 0.3 or 0.45 <= t < 0.75 else {}
+    if t < 0.45: return {'lx': -1, 'ly': 0}
+    if t < 0.57: return {'eyes': 'closed'}
+    return {'lx': 1, 'ly': 0}
+
+
 # ───────────────────────── 主程式 ─────────────────────────
 # 偶爾發生的小驚喜：平均幾秒一次。只算「在地上／視窗上站著」的時間（飄著、被拎著、躲起來、跟隨模式都不算），
 # 所以不管換動作快慢、互動多寡，平均間隔都一樣。兩者各自獨立。
@@ -496,7 +612,7 @@ DEEP_WAKE_DIST = 160                # 游標離 Clawd 多近（px，會乘 DPI �
 BATTERY_FPS, BATTERY_IDLE_FPS = 30, 15   # 拔掉電源（用電池）時移動／待機 FPS 的上限（小屋系統頁可以關掉這個功能）
 POWER_POLL = 10.0                   # 幾秒問一次系統有沒有插電
 PLAT_SCAN = 0.25                    # 幾秒重新看一次桌面上有哪些視窗（站著不動也一樣，使用者選的：拖視窗時要馬上跟上）
-TIME_KEYS = ('item', 'hearts', 'stars', 'speed', 'ask', 'zzz')   # 姿勢裡有這些鍵時，畫面會隨時間動，不能用「姿勢沒變就不重畫」
+TIME_KEYS = ('item', 'hearts', 'stars', 'speed', 'ask')   # 姿勢裡有這些鍵時，畫面會隨時間動，不能用「姿勢沒變就不重畫」
 
 # 叫回來（Ctrl+Alt+H／小屋按鈕）、勿擾、出錯時跌一跤、恢復預設
 RECALL_VK = 0x48                    # 叫 Clawd 回來的熱鍵：Ctrl+Alt+H（和 Ctrl+Alt+C／Q 一樣用輪詢；Mac 是 Ctrl+Option+H）
@@ -594,7 +710,10 @@ class App:
         self.hover_t0 = None; self.hover_cd = 0; self.huh_end = 0   # 游標停在身上：開始時間、冷卻、「嗯？」結束時間
         self.fast = True
         self.hop_t = -9; self.squash_t = -9; self.last_click = -9
+        self.land_lv = 1                                   # 這次落地壓扁幾格（land_pose），squash_t 是落地的時間
         self.blink_until = 0; self.next_blink = now + 2
+        self.fidget = None; self.fidget_at = now + random.uniform(*FIDGET_EVERY); self.idle_seen = 0   # 發呆小動作：(名稱, 開始時間)、下一個什麼時候
+        self.sleep_t0 = self.sleep_seen = -1e9; self.dream = None; self.dream_at = 0   # 這一覺什麼時候開始、上一次睡著的格子；夢：(小東西, 開始時間)
         self.sleeping = False; self.face = 1
         # 桌寵物理
         self.vx = self.vy = 0.0; self.air = True
@@ -645,8 +764,9 @@ class App:
         self.perf = [0.0, 0.0, 0]                  # 效能量測：step 總秒數、其中 render 總秒數、格數（--selftest 的效能段落讀）
         self.apply_size()
         l, t, rr, b = work_area(cx, cy)
-        if self.mode == 'pet':                       # 從螢幕上方掉下來登場
-            self.fx = random.uniform(l + 150 * self.f, rr - 150 * self.f); self.fy = t + GH * self.S
+        if self.mode == 'pet':                       # 登場：從這個螢幕的地板爬出來（視窗顯示前就先畫好還在土裡的第一格）
+            self.fx = random.uniform(l + 150 * self.f, rr - 150 * self.f); self.fy = b
+            self.emerge(time.perf_counter())
         else:
             self.fx, self.fy = cx + 40 * self.f, cy + 60 * self.f
         self.place()
@@ -667,6 +787,7 @@ class App:
         # 首次詢問（只問一次）：先問捷徑和開機啟動，問完才冒說明泡泡，兩個不會同時跳。
         # 有 launch_cmd 才問：Windows 只有 Clawd.exe 有；Mac 的 .pyw 版也有（開機啟動是「python＋這支檔」），所以 Mac 也會問
         self.setup = None; self.setup_at = 0; self.hint_later = False; self.shortcut_job = None
+        self.hint_wait = False                       # 說明泡泡等爬出來之後才冒（見 step()）
         can_launch = bool(self.launch_cmd())
         if can_launch and not selftest:
             try: P.autostart_sync(self.launch_cmd())          # 開機啟動開著的話，改成指向現在這個 exe／.pyw（資料夾搬走也不失效）
@@ -675,9 +796,12 @@ class App:
             self.setup_at = time.perf_counter() + SETUP_DELAY
             self.hint_later = not self.cfg.get('hinted')
         elif not self.cfg.get('hinted') and not selftest:
-            self.show_hint(); self.cfg['hinted'] = True; self.save()
+            self.hint_wait = True
         ON_ERROR.append(self.on_error)
         self.last = time.perf_counter()
+        if self.burrow:
+            if self.fullscreen_hide and fullscreen_app(self.hwnd): self.hide_now()   # 一開就有全螢幕程式：先不出來，等它關掉再爬
+            else: self.burrow = ('up', self.last)    # 上面的準備工作花了一點時間，動畫從現在才開始算
         r.after(30, self.tick)
 
     def save(self):
@@ -1062,7 +1186,7 @@ class App:
 
     def reaction_pose(self, p, kind):
         if kind == 'dizzy': p.update(eyes='x', stars=True, al=1, ar=1); return True
-        if kind == 'startle': p.update(eyes='wide', al=-2, ar=-2); return True
+        if kind == 'startle': p.update(startle_pose(time.perf_counter() - self.react_t0)); return True
         if kind in ('happy', 'pet'): p.update(eyes='happy', blush=True, hearts=(kind == 'pet')); return True
         if kind == 'huff': self.huff_pose(p); return True
         if kind == 'welcome': self.welcome_pose(p); return True
@@ -1086,13 +1210,18 @@ class App:
             p.update(eyes='half', lx=self.face, al=0, ar=0)
 
     def welcome_pose(self, p):
-        """歡迎你回來：睡著的先伸懶腰醒來，然後開心地揮手"""
+        """歡迎你回來：睡著的先伸懶腰醒來，然後開心地揮手（前兩下邊揮邊小跳）"""
         t = time.perf_counter() - self.react_t0
         if self.welcome_wake and t < WELCOME_WAKE:
             p.update(eyes='half' if t > WELCOME_WAKE * 0.5 else 'closed', al=-3, ar=-3, stretch=1)
         else:
-            w = int((t - (WELCOME_WAKE if self.welcome_wake else 0)) * 6) % 2
-            p.update(eyes='happy', blush=True, ar=-4 + w, lx=0)
+            t -= WELCOME_WAKE if self.welcome_wake else 0
+            p.update(eyes='happy', blush=True, ar=wave_arm(t, WAVE_REST), lx=0)
+            if t < WAVE_T * 2:                       # 前兩下邊揮邊開心小跳，另一隻手也舉起來
+                u = t % WAVE_T / WAVE_T
+                p['al'] = -2
+                if u < 0.75: p['hop'] = round(math.sin(math.pi * u / 0.75) * 3)
+                else: p['squash'] = 1
 
     def stretch_pose(self, p):
         """勿擾結束：坐著閉眼伸懶腰 → 站起來半睜眼再伸一下 → 睜開眼開心小跳"""
@@ -1247,7 +1376,7 @@ class App:
                     self.pokes = []; self.react_until = 0
                     self.react('huff', HUFF_DUR, hop=True)
                 elif self.beh == 'sleep':
-                    self.react('startle', 0.7, 'bang', hop=True)
+                    self.react('startle', STARTLE_DUR, 'bang')
                 else:
                     self.react('happy', 1.2, 'heart', hop=True)
             self.beh = 'idle'; self.beh_until = now + 1.5
@@ -1398,7 +1527,8 @@ class App:
         # 共用：點擊跳一下、落地壓扁、眨眼
         u = (now - self.hop_t) / 0.35
         if 0 <= u < 1 and not p.get('sit'): p['hop'] = round(math.sin(math.pi * u) * 3)
-        elif 1 <= u < 1.3 or now - self.squash_t < 0.12: p['squash'] = 1
+        elif 1 <= u < 1.3: p['squash'] = 1
+        elif not self.held and now - self.squash_t < LAND_MAX: self.land_overlay(p, now)
         if p.get('eyes', 'open') == 'open' and now < self.blink_until: p['eyes'] = 'closed'
 
         if not self.reaction(now): self.effects = []
@@ -1408,12 +1538,24 @@ class App:
         self.tower_step(now, p)
         self.update_hint(now)
         self.update_calm(now, cx, cy)
+        # 爬出來、舉著小東西的時候走不到這裡，所以首次詢問和說明泡泡都會等它演完（或被打斷）才出現
         if self.setup_at and now >= self.setup_at: self.setup_at = 0; self.open_setup()
+        if self.hint_wait: self.hint_wait = False; self.show_hint(); self.cfg['hinted'] = True; self.save()
         if self.shortcut_job == 'ok': self.shortcut_job = None; self.react('happy', 1.0, 'heart')   # 背景建好捷徑了
         if now - self.topmost_t > 2:
             self.topmost_t = now
             P.keep_on_top(self.hwnd)
             if self.tw_shown: P.keep_on_top(self.tw_hwnd)   # 塔要在本體上面
+
+    def land_overlay(self, p, now):
+        """落地的壓扁、灰塵、回彈疊在現在的姿勢上（頭上的塔看頭頂的位置，會跟著一起下沉）"""
+        t = now - self.squash_t
+        if self.air and self.land_lv >= 3 and t >= 0.05: return      # 重摔彈起來了：扁一下就好，等第二次落地再壓
+        q = land_pose(t, self.land_lv)
+        if self.reaction(now) or p.get('sit'): q.pop('eyes', None)   # 頭暈的 ×× 眼、打字的眼睛不要蓋掉
+        if 'squash' in q: p.pop('stretch', None)
+        if self.air and 'squash' in q: p.update(al=0, ar=0)          # 還在小彈跳：不要一格舉手一格放下
+        p.update(q)
 
     # ── 全螢幕躲起來：鑽進地板、之後從同一處爬出來 ──
     def remember_spot(self):
@@ -1460,12 +1602,16 @@ class App:
         minx, maxx = self.ground_span(x, b)
         self.fx, self.fy = min(maxx, max(minx, x)), b
 
+    def emerge(self, now):
+        """開始從地裡爬出來，偶爾帶著小東西（啟動登場、全螢幕結束回來共用）。
+        先把位置和第一格（還在地下）準備好，呼叫的地方再顯示視窗，才不會閃一下"""
+        self.land_at_spot(now); self.burrow = ('up', now)
+        self.carry = random.choice(ITEM_KINDS) if random.random() < CARRY_CHANCE else None
+        self.render(burrow_pose('up', 0), now)
+
     def come_back(self, now, cx, cy):
         self.hidden = False; self.geom = None; self.last_key = None
-        if self.mode == 'pet':                   # 先把位置和第一格（還在地下）準備好再顯示，才不會閃一下
-            self.land_at_spot(now); self.burrow = ('up', now)
-            self.carry = random.choice(ITEM_KINDS) if random.random() < CARRY_CHANCE else None
-            self.render(burrow_pose('up', 0), now)
+        if self.mode == 'pet': self.emerge(now)
         self.place()
         if self.sprite: self.sprite.show()
         else: self.root.deiconify()
@@ -1587,10 +1733,10 @@ class App:
             self.typing_pose(p, now)
         elif s == 'search':                               # 拿放大鏡左右掃，眼睛跟著鏡片看
             p.update(eyes='open', lx=lens_dir(now), ly=0, al=0, ar=3, lens=now)
-        elif s == 'ask':                                  # 看著你（游標）、舉手招手，每隔一下小跳；頭上的「?」由 cc_overlay 畫
+        elif s == 'ask':                                  # 看著你（游標）、揮幾下、舉著手等一下；頭上的「?」由 cc_overlay 畫
             self.look_at(p, cx, cy)
-            p.update(eyes='open', al=0, ar=-4 + int(now * 5) % 2)
-            if now % 1.6 < 0.15: p['hop'] = 1
+            p.update(eyes='open', al=0, ar=wave_arm(now, ASK_REST))
+            if now % (WAVE_T * WAVE_N + ASK_REST) < 0.15: p['hop'] = 1     # 每輪開始揮之前小跳一下
         else:                                             # listen：抬頭看、兩隻手輕輕搓一搓，準備開工
             k = int(now * 4) % 2
             p.update(eyes='open', lx=0, ly=-1, al=-1 - k, ar=-2 + k)
@@ -1603,6 +1749,31 @@ class App:
         if now < self.cc_oops_until:
             p['oops'] = OOPS_DUR - (self.cc_oops_until - now)
             if p.get('eyes', 'open') == 'open': p['eyes'] = 'squint'      # 縮一下眼睛
+
+    def sleep_look(self, p, now):
+        """睡覺的姿勢（桌寵、跟隨、勿擾共用），偶爾做夢。只有真的在睡的格子會呼叫，所以一醒來夢泡泡就不見了"""
+        if now - self.sleep_seen > 1.0:                    # 剛睡著（中間醒過）：重新算時間
+            self.sleep_t0 = now; self.dream = None; self.dream_at = now + random.uniform(*DREAM_FIRST)
+        self.sleep_seen = now
+        p.update(sleep_pose(now - self.sleep_t0))
+        if self.dream is None and now >= self.dream_at and not self.tower:   # 頭上有小 Clawd 時沒地方放泡泡
+            self.dream = (random.choice(ITEM_KINDS), now)
+        if self.dream:
+            t = now - self.dream[1]
+            if t >= DREAM_DUR or self.tower: self.dream = None; self.dream_at = now + random.uniform(*DREAM_GAP)
+            else: p.pop('zzz', None); p['dream'] = dream_value(self.dream[0], t)
+
+    def fidget_look(self, p, now):
+        """發呆時偶爾做個小動作。只有真的在發呆的格子會呼叫，反應、連動、睡覺、被拎著時都走不到這裡"""
+        if now - self.idle_seen > 0.5:                     # 剛開始發呆：上次沒做完的不接著做，也不要一停下來就動
+            self.fidget = None; self.fidget_at = max(self.fidget_at, now + 1.0)
+        self.idle_seen = now
+        if self.fidget is None and now >= self.fidget_at:
+            self.fidget = (random.choice(list(FIDGETS)), now)
+        if self.fidget:
+            kind, t0 = self.fidget
+            if now - t0 >= FIDGETS[kind]: self.fidget = None; self.fidget_at = now + random.uniform(*FIDGET_EVERY)
+            else: p.update(fidget_pose(kind, now - t0))
 
     # 跟隨模式
     def step_follow(self, now, dt, cx, cy, moved, active, click, rclick, lb):
@@ -1631,7 +1802,7 @@ class App:
         idle = now - self.last_act
         if idle > 30 or (dnd and not self.cc_state): self.sleeping = True
         if self.sleeping and (moved or active) and not dnd:
-            self.sleeping = False; self.react('startle', 0.7, 'bang', hop=True)
+            self.sleeping = False; self.react('startle', STARTLE_DUR, 'bang')
 
         p = {'eyes': 'open'}
         if self.reaction_pose(p, self.reaction(now)):
@@ -1643,7 +1814,7 @@ class App:
         elif self.cc_state:
             self.cc_pose(p, now, cx, cy)
         elif self.sleeping:
-            p.update(sit=True, eyes='closed', zzz=True, stretch=1 if math.sin(now * 2.5) > 0.3 else 0)
+            self.sleep_look(p, now)
         elif sp > 40 * f:                                          # 跟著移動：黏在游標旁，不踏步，只看移動方向
             p.update(lx=self.face)
         else:
@@ -1709,7 +1880,7 @@ class App:
         # 準備跳上別的視窗：先蹲一下再起跳
         if self.launch:
             if now < self.launch_at:
-                p.update(squash=1, eyes='squint', al=1, ar=1, lx=1 if self.launch[0] > 0 else -1); self.fast = True
+                p.update(crouch_pose(self.launch_at - now, 1 if self.launch[0] > 0 else -1)); self.fast = True
                 return p
             self.vx, self.vy = self.launch; self.launch = None
             self.on = None; self.on_rect = None; self.on_seg = None; self.air = True
@@ -1755,15 +1926,18 @@ class App:
                 self.fy = y
                 if self.vy > 1600 * f: self.react('dizzy', 2.2)
                 if self.vy > 500 * f:
-                    self.vy = -self.vy * 0.25; self.vx *= 0.5; self.squash_t = now
+                    self.land_lv = land_level(self.vy / f); self.squash_t = now
+                    self.vy = -self.vy * 0.25; self.vx *= 0.5
                 else:
-                    self.vy = self.vx = 0; self.air = False; self.squash_t = now
+                    self.vy = self.vx = 0; self.air = False
+                    if self.land_lv >= 3 and now - self.squash_t < 0.5: self.land_lv = 2; self.squash_t = now   # 重摔彈起來後的第二下
+                    elif now - self.squash_t >= land_len(self.land_lv): self.land_lv = 1; self.squash_t = now   # 上一下的動畫還在播就讓它播完
                     self.beh = 'idle'; self.beh_until = now + 1.2
                     self.on = h; self.on_seg = (a, bb) if h else None
                     self.on_rect = win_rect(h) if h else None
                     if h and not self.on_rect: self.fall_off(0)
             else:
-                p.update(al=-2, ar=-2, eyes='wide'); self.fast = True
+                p.update(air_pose(self.vy / f)); self.fast = True
                 return p
 
         if self.air:
@@ -1798,7 +1972,7 @@ class App:
         if self.on and self.perch_flee and self.reaction(now) != 'dizzy' and in_band and not self.dnd_on(now):   # 勿擾：睡死了不躲
             if not self.fleeing and gap < BW:
                 self.fleeing = True
-                if self.beh == 'sleep': self.react('startle', 0.5, 'bang')
+                if self.beh == 'sleep': self.react('startle', STARTLE_DUR, 'bang')
             elif self.fleeing and gap >= BW:
                 self.fleeing = False                     # 剛好維持一隻 Clawd 的距離
             if self.fleeing:
@@ -1806,6 +1980,9 @@ class App:
                 self.beh = 'idle'; self.beh_until = max(self.beh_until, now + 1.0)
         else:
             self.fleeing = False
+        if self.on and self.fleeing and self.reaction(now) == 'startle':   # 睡到一半被嚇醒：先彈起來，落地後才跑
+            self.reaction_pose(p, 'startle'); self.fast = True
+            return p
         if self.on and self.fleeing:
             self.fx += self.flee_dir * 240 * f * dt
             self.fast = True
@@ -1838,7 +2015,7 @@ class App:
             self.huh_end = 0; self.hover_t0 = None; self.hover_cd = now + HOVER_COOLDOWN
 
         beh = self.beh
-        self.fast = self.fast or beh == 'walk' or self.reaction(now) is not None or now - self.squash_t < 0.3 or now < self.rainbow_until
+        self.fast = self.fast or beh == 'walk' or self.reaction(now) is not None or now - self.squash_t < LAND_MAX or now < self.rainbow_until
         if self.reaction_pose(p, self.reaction(now)):
             if beh in ('sit', 'sleep') and self.reaction(now) in ('happy', 'pet'): p['sit'] = True
             return p
@@ -1873,10 +2050,11 @@ class App:
         elif beh == 'sit':
             p['sit'] = True; self.look_at(p, cx, cy)
         elif beh == 'sleep':
-            p.update(sit=True, eyes='closed', zzz=True, stretch=1 if math.sin(now * 2.5) > 0.3 else 0, blush=over)
+            self.sleep_look(p, now); p['blush'] = over
         else:
             if math.hypot(cx - self.fx, cy - self.fy) < 400 * f: self.look_at(p, cx, cy)
             else: p['lx'] = self.walk_dir
+            self.fidget_look(p, now)
         return p
 
     def climb_targets(self):
@@ -2026,7 +2204,7 @@ class App:
                 if e['y'] >= feet:
                     if e['vy'] > 8:
                         e['landed_t'] = now
-                        if i == 0 and self.mode == 'pet' and not (self.held or self.air): self.squash_t = now   # 本體被壓了一下
+                        if i == 0 and self.mode == 'pet' and not (self.held or self.air): self.squash_t = now; self.land_lv = 1   # 本體被壓了一下
                     e['y'] = float(feet); e['vy'] = 0.0
             else:
                 e['y'] = float(feet); e['vy'] = 0.0
@@ -2145,7 +2323,7 @@ class App:
         apex = max(rise, 0) + 55 * self.f
         vy0 = -math.sqrt(2 * G * apex)
         T = math.sqrt(2 * apex / G) + math.sqrt(2 * (apex - rise) / G)
-        self.launch = ((tx - self.fx) / T, vy0); self.launch_at = now + 0.25
+        self.launch = ((tx - self.fx) / T, vy0); self.launch_at = now + CROUCH_T
 
     def roll_rare(self, now, dt):
         """彩虹、無重力：每格各自擲一次「平均 RAINBOW_EVERY／ZEROG_EVERY 秒一次」的骰子。
@@ -2214,14 +2392,19 @@ NEW_POSES = [
     ({'walking': True, 'phase': 0, 'eyes': 'squint', 'strain': 0.3}, ()),
     ({'eyes': 'squint', 'al': 2, 'ar': 2}, ()), ({'eyes': 'happy', 'blush': True, 'ar': -4}, ()),
     ({'eyes': 'happy', 'al': -3, 'ar': -3, 'legs': 3}, ()), ({'eyes': 'x', 'al': 1, 'ar': 1}, ()),
+    # 跳躍：蹲、上升、最高點、下墜、重重落地、回彈；驚嚇彈高；夢泡泡（每種小東西）；踮腳
+    (crouch_pose(0.05, 1), ()), (dict(air_pose(-500), hop=5), ()), (dict(air_pose(0), hop=7), ()), (dict(air_pose(500), hop=5), ()),
+    (land_pose(0.02, 3), ()), (land_pose(0.1, 2), ()), (land_pose(0.2, 2), ()), (startle_pose(0.12), (('bang', 0.4),)),
+] + [({'sit': True, 'eyes': 'closed', 'dream': dream_value(k, 2.0)}, ()) for k in ITEM_KINDS] + [
+    (dict({'eyes': 'open'}, **fidget_pose('tiptoe', 0.1)), ()),
 ]
 
 def sprite_sheet(path):
     poses = [
         ({'eyes': 'open', 'lx': -1, 'ly': -1}, ()), ({'walking': True, 'phase': 0, 'lx': 1}, ()),
         ({'walking': True, 'phase': 1, 'lx': 1, 'stretch': 1}, ()), ({'eyes': 'happy', 'blush': True, 'hearts': True}, ()),
-        ({'sit': True, 'keyboard': True, 'ly': 1, 'al': 2, 'key_on': 3}, ()), ({'sit': True, 'eyes': 'closed', 'zzz': True}, ()),
-        ({'eyes': 'x', 'stars': True, 'al': 1, 'ar': 1}, ()), ({'eyes': 'wide', 'al': -2, 'ar': -2, 'hop': 3}, (('bang', 0.1),)),
+        ({'sit': True, 'keyboard': True, 'ly': 1, 'al': 2, 'key_on': 3}, ()), ({'sit': True, 'eyes': 'closed', 'zzz': 0.5}, ()),
+        ({'eyes': 'x', 'stars': True, 'al': 1, 'ar': 1}, ()), (startle_pose(0.17), (('bang', 0.1),)),
         ({'legs': 3, 'al': -3, 'ar': -3, 'sweat': True, 'eyes': 'wide'}, ()), ({'eyes': 'squint', 'al': -3, 'ar': -3, 'sweat': True}, ()),
         ({'eyes': 'wide', 'al': -1, 'ar': -1, 'speed': 1, 'lx': 1}, ()), ({'eyes': 'open'}, (('q', 0.1),)),
         (burrow_pose('down', 0.4), ()), (burrow_pose('up', 0.36), ()),     # 鑽地、探頭
@@ -2374,6 +2557,18 @@ if __name__ == '__main__':
                 if not app.hk.ok or not P.simulate_key(app.toggle_vk):   # F9 被別的 Clawd（例如正開著的 exe）佔走：不要真的按，會切到那一隻     # Mac 模擬按鍵要「輔助使用」權限：直接走 F9 會走的那條路
                     app.set_mode('pet' if app.mode == 'follow' else 'follow')
             res = []; lock = []
+            def appear_check():                               # 啟動登場：桌寵模式一開始就在地板的土裡，還沒露出來
+                if app.mode != 'pet': print('appear test: follow mode, skipped'); return
+                m_ = app.mon_at(app.fx) or work_area(app.fx, app.fy - 4)
+                body = any(c in (BODY, HI, SH, SIDE, EYE) for row in compose(burrow_pose('up', 0), 0.0).c for c in row)
+                ok = app.burrow and app.burrow[0] == 'up' and not app.air and app.fy == m_[3] and m_[0] <= app.fx <= m_[2] and not body
+                if not ok: app.errors += 1; print('appear FAIL: start', app.burrow, app.air, app.fx, app.fy, m_, body)
+                app.carry = None                              # 後面的測試照時間表走，不等它展示小東西（小東西在 feature_test 測）
+                def out():
+                    if app.burrow or app.air or app.fy != m_[3]: app.errors += 1; print('appear FAIL: not out', app.burrow, app.air, app.fy, m_)
+                    else: print('appear test: done')
+                R.after(int(BURROW_UP * 1000) + 130, out)
+            appear_check()
             R.after(500, lambda: lock.append((app.react('dizzy', 0.6), app.react('happy', 1.0, 'heart'))))
             R.after(1200, press_toggle)
             R.after(1600, lambda: res.append(app.mode))
@@ -2392,9 +2587,9 @@ if __name__ == '__main__':
             R.after(5400, lambda: print('drop test:', perch))
             def pose_test():
                 for pp, fx in NEW_POSES: compose(pp, 0.5, fx)
-                for k in ('huff', 'welcome', 'huh'):          # 反應姿勢走一遍（含分段）
+                for k in ('huff', 'welcome', 'huh', 'startle'):   # 反應姿勢走一遍（含分段）
                     app.react_until = 0; app.react(k, 5.0)
-                    for dtm in (0.1, 0.9, 2.0, 4.5):
+                    for dtm in (0.1, 0.4, 0.9, 2.0, 4.5):
                         app.react_t0 = time.perf_counter() - dtm; q = {}; app.reaction_pose(q, k); compose(q, 0.5, ())
                 app.react_until = 0
             def cc_test():                                    # 連動：用假資料（不碰狀態檔）檢查合併規則、子代理分開算、塔和各個姿勢
@@ -2683,6 +2878,19 @@ if __name__ == '__main__':
                 app.react_until = 0; app.hide_now(); app.recall()
                 if app.hidden or not app.fs_snooze: fail('躲起來時叫回來，沒有出來或沒有暫停全螢幕躲')
                 app.fs_snooze = False; app.burrow = None; app.recall_wave = False
+                # 爬出來帶小東西：抽中 → 舉起來 → 演完放下；沒抽中 → 直接出來。說明泡泡要等演完
+                rnd = random.random
+                for roll, want in ((0.0, True), (0.999, False)):
+                    random.random = lambda: roll
+                    try: app.emerge(time.perf_counter())
+                    finally: random.random = rnd
+                    if bool(app.carry) != want: fail(f'爬出來帶小東西 roll={roll} carry={app.carry}')
+                    if want:
+                        app.burrow = ('up', time.perf_counter() - BURROW_UP - 0.01)
+                        if not app.step_burrow(time.perf_counter(), 0, 0) or app.burrow[0] != 'show': fail('帶著小東西卻沒有舉起來')
+                        app.burrow = ('show', time.perf_counter() - app.show_dur - 0.01)
+                    else: app.burrow = ('up', time.perf_counter() - BURROW_UP - 0.01)
+                    if app.step_burrow(time.perf_counter(), 0, 0) or app.burrow or app.carry or app.air: fail('爬出來沒有演完')
                 # 全域組合鍵（Mac：Carbon 熱鍵；Windows 是輪詢，simulate_combo 回傳 False 就跳過）：Ctrl+Alt+H 叫回來
                 app.burrow = None; app.react_until = 0; app.fx, app.fy, app.air = -5000, -5000, True
                 if P.simulate_combo(RECALL_VK):
@@ -2714,6 +2922,28 @@ if __name__ == '__main__':
                 for k in ('stretch', 'trip'):                 # 新反應的每一段都畫一遍
                     for dtm in (0.1, 0.4, 1.0, 1.4, 2.0):
                         app.react_t0 = time.perf_counter() - dtm; q = {}; app.reaction_pose(q, k); q['moon'] = True; compose(q, 0.5, ())
+                # 夢泡泡：到時間才出現、不和 Z 一起、醒來再睡要重新算；發呆小動作：到時間才做、做完會排下一個
+                app.tower = []; app.sleep_seen = -1e9; tq = time.perf_counter(); q = {}; app.sleep_look(q, tq)
+                if 'dream' in q or app.dream_at < tq + DREAM_FIRST[0]: fail('剛睡著就做夢')
+                app.sleep_seen = app.dream_at; q = {}; app.sleep_look(q, app.dream_at)
+                if 'dream' not in q or 'zzz' in q: fail(f'睡久了沒有夢泡泡 {q}')
+                q = {}; app.sleep_look(q, app.sleep_seen + 5)
+                if 'dream' in q: fail('醒來又睡著，夢泡泡還在')
+                app.sleep_seen = -1e9; app.dream = None
+                for k in FIDGETS:
+                    app.fidget = None; app.idle_seen = app.fidget_at = tq; q = {'eyes': 'open'}; app.fidget_look(q, tq)
+                    if not app.fidget: fail('發呆小動作沒有開始')
+                    te = tq + FIDGETS[k] + 0.01; app.fidget = (k, tq); app.idle_seen = te; app.fidget_look(q, te)
+                    if app.fidget or not FIDGET_EVERY[0] - 0.01 <= app.fidget_at - te <= FIDGET_EVERY[1]: fail(f'小動作 {k} 沒有結束或沒排下一個')
+                    for i in range(12): compose(dict({'eyes': 'open'}, **fidget_pose(k, i * 0.1)), 0.5, ())
+                app.idle_seen = 0
+                # 落地分級：每一級每一段都畫一遍，壓扁的格數不超過級數，演完要回到原樣
+                for v_, lv in ((200, 1), (700, 2), (1500, 3)):
+                    if land_level(v_) != lv: fail(f'落地分級 {v_} -> {land_level(v_)}')
+                    for i in range(20):
+                        q = land_pose(i * 0.02, lv); compose(q, 0.5, ())
+                        if q.get('squash', 0) > lv: fail('落地壓太扁')
+                    if land_pose(LAND_MAX, lv): fail('落地動畫沒有結束')
                 # 電池：上限
                 app.battery = True; app.deep = False; app.cfg['battery_saver'] = True; app.cfg['fps'] = 120; app.cfg['idle_fps'] = 60
                 app.fast = True; a1 = app.target_fps(); app.fast = False; a2 = app.target_fps()
