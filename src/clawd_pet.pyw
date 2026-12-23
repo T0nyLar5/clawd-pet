@@ -338,6 +338,31 @@ def draw_clawd(gr, x, y, p, legs):
     return top
 
 
+def draw_badges(gr, p, now, effects, top, k=None):
+    """頭上的小符號：「?」、汗滴、月亮、一次性的 effects。compose() 用 k=None；
+    自轉時（compose_spin）符號保持正的、身體在下面轉，k = 離正面多遠（0～1）：符號往外讓一點，才不會壓到轉過來的手腳"""
+    out = round(2 * k) if k else 0
+    if p.get('ask'):                               # 黃色「?」在頭的右上方輕輕上下晃（和單擊的藍色「?」分得開）
+        y = top - 8 + round(math.sin(now * 7))
+        gr.glyph(Q_G, X0 + 17 + out, y if k is None else max(1, y), BANG)      # 自轉的畫布上面只剩 1 列，外框不能被裁掉
+    if p.get('oops') is not None:                  # 汗滴：先冒出來一小顆，變大後沿著臉的右側滑下去
+        a = p['oops']
+        if a < 0.2: gr.px(X0 + 12, top - 3, 1, 2, SWEAT)
+        elif a < OOPS_DUR: gr.glyph(OOPS_G, X0 + 12, round(top - 3 + (a - 0.2) * 7), SWEAT)
+    if p.get('moon'):                              # 勿擾中：頭的左上方一彎小月亮（Z 在右邊）
+        gr.glyph(MOON_G, X0 - round(7 * (k or 0)), top - 7, MOON)
+    for kind, t0 in effects:
+        age = now - t0
+        if kind == 'heart' and age < 1.0:
+            if k is None: gr.glyph(HEART_G, X0 + 11 + math.sin(age * 6), top - 5 - age * 7, HEART)
+            else: gr.glyph(HEART_G, X0 + 18 + math.sin(age * 6), 8 - age * 7, HEART)   # 自轉時頭上沒空間，改從身體右邊飄上去
+        elif kind == 'bang' and age < 0.7:
+            yy = top - 7 - (1 if age < 0.06 else 0)
+            gr.px(X0 + 17 + out, yy, 1, 3, BANG); gr.px(X0 + 17 + out, yy + 4, 1, 1, BANG)
+        elif kind == 'q' and age < 0.9:
+            gr.glyph(Q_G, X0 + 16 + out, top - 7 - (1 if age < 0.06 else 0), QC)
+
+
 def compose(p, now, effects=()):
     gr = Grid()
     sit = p.get('sit', False)
@@ -391,26 +416,10 @@ def compose(p, now, effects=()):
         gr.px(X0 - 1, top - 1 + int(p['strain'] * 2.5 % 1 * 3), 1, 2, SWEAT)
     # Claude Code 連動：放大鏡、等你回答的「?」、出錯的汗滴（子代理的小 Clawd 在另一個視窗，見 tower_step）
     if p.get('lens') is not None: draw_lens(gr, X0, top, p['lens'])
-    if p.get('ask'):                               # 黃色「?」在頭的右上方輕輕上下晃（和單擊的藍色「?」分得開）
-        gr.glyph(Q_G, X0 + 17, top - 8 + round(math.sin(now * 7)), BANG)
-    if p.get('oops') is not None:                  # 汗滴：先冒出來一小顆，變大後沿著臉的右側滑下去
-        a = p['oops']
-        if a < 0.2: gr.px(X0 + 12, top - 3, 1, 2, SWEAT)
-        elif a < OOPS_DUR: gr.glyph(OOPS_G, X0 + 12, round(top - 3 + (a - 0.2) * 7), SWEAT)
-    if p.get('moon'):                              # 勿擾中：頭的左上方一彎小月亮（Z 在右邊）
-        gr.glyph(MOON_G, X0, top - 7, MOON)
     if p.get('anger'):                             # 💢 在頭的右上角，1 = 小、2 = 大
         if p['anger'] >= 2: gr.glyph(ANGER_G, X0 + 13, top - 6, ANGER)
         else: gr.glyph(ANGER_S, X0 + 14, top - 4, ANGER)
-    for kind, t0 in effects:
-        age = now - t0
-        if kind == 'heart' and age < 1.0:
-            gr.glyph(HEART_G, X0 + 11 + math.sin(age * 6), top - 5 - age * 7, HEART)
-        elif kind == 'bang' and age < 0.7:
-            yy = top - 7 - (1 if age < 0.06 else 0)
-            gr.px(X0 + 17, yy, 1, 3, BANG); gr.px(X0 + 17, yy + 4, 1, 1, BANG)
-        elif kind == 'q' and age < 0.9:
-            gr.glyph(Q_G, X0 + 16, top - 7 - (1 if age < 0.06 else 0), QC)
+    draw_badges(gr, p, now, effects, top)
     if p.get('dream'):                             # 夢泡泡：(小東西, 第幾段 1～3, 秒)。先冒兩顆小圓點，再冒出泡泡
         kind, stage, dt = p['dream']
         gr.px(X0 + 14, top - 2, 1, 1, CLOUD)
@@ -431,6 +440,112 @@ def compose(p, now, effects=()):
         gr.px(FEETX - hole // 2, GH - 1, hole, 1, HOLE)
     gr.top = top                                   # 頭頂（亮色那一列）在第幾列：頭上的小 Clawd 塔疊在這上面
     return gr
+
+
+# 無重力自轉：身體以「螢幕像素」為單位旋轉（方塊邊緣跟著斜，不是在 34×28 格上轉），符號保持正的。
+# 身體平常貼在畫布底，自轉時改放在畫布中央（往上 SPIN_DY 格），任何角度都不會被裁掉；視窗位置由 place() 補回來，畫面不會跳。
+SPIN_DY = 8                                        # 自轉時身體往上移幾格
+SPIN_CX, SPIN_CY = FEETX, 14.5                     # 旋轉中心（格）：身體連腳的正中間
+SPIN_TURN = (6.0, 10.0)                            # 轉一圈幾秒（隨機）
+SPIN_SOFT, SPIN_HIT = 0.8, 3.0                     # 轉速變化多快（弧度／秒²）：剛飄起來慢慢加、撞牆後很快反過來
+SPIN_HIT_GAP = 0.5                                 # 撞牆改轉向之後，幾秒內再撞不改（卡角落時才不會抖）
+SPIN_HOME = 8.0                                    # 結束前幾秒開始安排「剛好轉回正面」
+SPIN_EASE_IN, SPIN_EASE_OUT = 1.0, 2.5             # 轉回正面：先用幾秒換到算好的轉速、最後幾秒慢慢停
+SPIN_RIGHT = 0.2                                   # 提早結束時，半圈用幾秒在空中轉正
+
+def spin_away(a):
+    """離正面多遠：0 = 正面朝上，約 50 度以上就是 1"""
+    return min(1.0, 3 * (1 - math.cos(a)))
+
+def spin_extent(a):
+    """轉到角度 a 時，身體從旋轉中心往左右、上下各佔幾格（正面時剛好是平常的手寬和腳底，所以起飛、落地都接得上）"""
+    c, s, o = abs(math.cos(a)), abs(math.sin(a)), 1.2 * spin_away(a)     # o：外框
+    return 9 * c + 5.5 * s + o, 5.5 * c + 9 * s + o
+
+def spin_home_plan(a, w, want, left):
+    """還剩 left 秒：照現在的方向轉到下一個正面，回傳 (起點角度, 方向, 現在轉速, 巡航轉速, 秒數)。
+    只會比平常慢，不會變快或倒著轉"""
+    d = 1 if (w or want) > 0 else -1; w = abs(w)
+    a %= 2 * math.pi
+    dist = 2 * math.pi - a if d > 0 else a
+    k = left - (SPIN_EASE_IN + SPIN_EASE_OUT) / 2  # 走過的角度 = w·EASE_IN/2 + 巡航·k
+    if dist < w * SPIN_EASE_IN / 2 + 0.04 * k: dist += 2 * math.pi       # 太近了，來不及慢慢停 → 多轉一圈
+    return a, d, w, (dist - w * SPIN_EASE_IN / 2) / k, left
+
+def spin_home_at(plan, t):
+    """照 plan 走了 t 秒 → (角度, 轉速)"""
+    a, d, w, v, left = plan
+    t = min(t, left); u = min(t, SPIN_EASE_IN); out = left - SPIN_EASE_OUT
+    dist = w * u + (v - w) * u * u / (2 * SPIN_EASE_IN); sp = w + (v - w) * u / SPIN_EASE_IN
+    if t > SPIN_EASE_IN: dist += v * (min(t, out) - SPIN_EASE_IN)
+    if t > out:
+        r = left - t; sp = v * r / SPIN_EASE_OUT
+        dist += v * (SPIN_EASE_OUT - r * r / SPIN_EASE_OUT) / 2
+    return a + d * dist, d * sp
+
+def compose_spin(p, now, effects=()):
+    """自轉用的畫面：(身體, 符號或 None, 頭頂列)。身體是還沒轉的正面；頭頂列照一般畫布算（和 compose 的 gr.top 一樣意思）"""
+    gr = Grid(); legs = p.get('legs', 2)
+    top = draw_clawd(gr, X0, GH - 8 - legs - SPIN_DY, p, legs)
+    gr.outline()
+    ic = None
+    if effects or p.get('ask') or p.get('moon') or p.get('oops') is not None:
+        ic = Grid(); draw_badges(ic, p, now, effects, GH - 11 - SPIN_DY, spin_away(p['spin'])); ic.outline()
+        if p.get('badge_left'):                    # 快碰到螢幕右邊：符號改放左邊，才不會跑出螢幕
+            keep = ic; ic = Grid()
+            for y, row in enumerate(keep.c):       # 整塊平移（不能鏡射，「?」會變反的）
+                xs = [x for x, c in enumerate(row) if c]
+                for x in xs: ic.px(x - 24 if x >= 24 else x, y, 1, 1, row[x])   # 汗滴在身體上，不用搬
+    return gr, ic, top + SPIN_DY - p.get('hop', 0)
+
+def grid_rects(rows):
+    """把同色相連的格子併成長方形：[(x0, y0, x1, y1, 顏色)]，旋轉時一塊一塊畫比一格一格快很多"""
+    out, live = [], {}
+    for y, row in enumerate(rows):
+        runs = {}; x = 0
+        while x < GW:
+            c = row[x]; x0 = x
+            while x < GW and row[x] == c: x += 1
+            if c: runs[(x0, x, c)] = live.get((x0, x, c), y)      # 和上一列一模一樣的段 → 往下長
+        for k, y0 in live.items():
+            if k not in runs: out.append((k[0], y0, k[1], y, k[2]))
+        live = runs
+    out += [(k[0], y0, k[1], GH, k[2]) for k, y0 in live.items()]
+    return out
+
+def spin_raster(buf, bpp, S, rects, ang, badges, run):
+    """把 rects 繞 (SPIN_CX, SPIN_CY) 轉 ang（順時針），畫進 GW·S × GH·S 的 buf（每像素 bpp bytes，已填好透明色）。
+    run(顏色) = 一整列那麼長的該色 bytes。逐掃描線算每塊的左右端點，再用切片整段填，不混色；
+    相鄰兩塊共用的邊用同一個式子算，所以既不會有縫也不會重疊"""
+    c, s = math.cos(ang), math.sin(ang)
+    if abs(c) < 1e-6: c = 1e-6                     # 剛好 0／90 度：避免除以 0（誤差遠小於 1 像素）
+    if abs(s) < 1e-6: s = 1e-6
+    W, H = GW * S, GH * S; stride = W * bpp
+    ox, oy = SPIN_CX * S - 0.5, SPIN_CY * S - 0.5  # 像素中心在 +0.5
+    # 反算回原圖：u = c·dx + s·dy、v = -s·dx + c·dy。邊 u = U 在第 y 列的 x 是 U/c + ku[y]，邊 v = V 是 -V/s + kv[y]
+    tc, ts = s / c, c / s
+    ku = [ox - (y - oy) * tc for y in range(H)]
+    kv = [ox + (y - oy) * ts for y in range(H)]
+    for x0, y0, x1, y1, col in rects:
+        u0, u1, v0, v1 = (x0 - SPIN_CX) * S, (x1 - SPIN_CX) * S, (y0 - SPIN_CY) * S, (y1 - SPIN_CY) * S
+        ys = (s * u0 + c * v0, s * u1 + c * v0, s * u0 + c * v1, s * u1 + c * v1)
+        ya, yb = max(0, int(min(ys) + oy)), min(H, int(max(ys) + oy) + 2)
+        a0, a1 = (u0 / c, u1 / c) if c > 0 else (u1 / c, u0 / c)
+        b0, b1 = (-v1 / s, -v0 / s) if s > 0 else (-v0 / s, -v1 / s)
+        px = run(col); o = ya * stride
+        for p, q in zip(ku[ya:yb], kv[ya:yb]):
+            lo, hi = a0 + p, a1 + p
+            l2, h2 = b0 + q, b1 + q
+            if l2 > lo: lo = l2
+            if h2 < hi: hi = h2
+            if hi > lo:
+                i, j = (int(lo) + 1) * bpp, (int(hi) + 1) * bpp
+                if j > i: buf[o + i:o + j] = px[:j - i]
+            o += stride
+    for x0, y0, x1, y1, col in badges:             # 符號不轉，直接放大
+        n = (x1 - x0) * S * bpp; px = run(col)[:n]
+        for y in range(y0 * S, y1 * S):
+            o = y * stride + x0 * S * bpp; buf[o:o + n] = px
 
 
 # 全螢幕躲起來：鑽進地板／爬出來各幾秒（要短，不拖慢遊戲切換）
@@ -729,6 +844,10 @@ class App:
         self.fvx = self.fvy = 0.0
         self.perch = bool(self.cfg.get('perch', True))                 # 可以站在視窗上
         self.zerog = bool(self.cfg.get('zerog', True)); self.zerog_until = 0   # 無重力模式：開關、到什麼時候結束
+        self.spin_a = self.spin_w = self.spin_want = 0.0               # 無重力自轉：角度（弧度，順時針）、轉速、想要的轉速
+        self.spin_acc = SPIN_SOFT; self.spin_hit = -1e9; self.spin_home = None   # 轉速變化率、上次撞牆改轉向、轉回正面的計畫 (開始時間, plan)
+        self.spin_off = 0; self.placed_off = 0                         # 這格畫面比平常往上畫了幾格（place() 補回來）、視窗現在補了幾格
+        self.spin_rows = None; self.spin_rects = {}; self.spin_run = {}   # 自轉的畫面（滑鼠點到哪用）、長方形快取、整列同色的 bytes
         self.rainbow_until = 0                                         # 彩虹 RGB 模式到什麼時候結束
         self.rainbow = bool(self.cfg.get('rainbow', True))             # 偶爾自己變彩虹色
         self.roam = bool(self.cfg.get('roam', True))                   # 自己走去別的螢幕
@@ -826,7 +945,10 @@ class App:
 
     def place(self):
         S = self.S
-        x, y = round(self.fx - FEETX * S), round(self.fy - GH * S)
+        x, y = round(self.fx - FEETX * S), round(self.fy - GH * S) + self.spin_off * S
+        if bool(self.spin_off) != bool(self.placed_off) and not self.sprite:
+            self.root.update_idletasks()     # 剛換成／換回自轉的畫法：先讓新畫面上去再移視窗，才不會閃一下
+        self.placed_off = self.spin_off
         if self.sprite:
             if (x, y) != self.geom: self.sprite.move(x, y); self.geom = (x, y)
             return
@@ -850,6 +972,8 @@ class App:
             except TypeError: pk = None
             if pk is not None and pk == self.last_pose: return
         self.last_pose = pk
+        if pose.get('spin') is not None: self._render_spin(pose, now); return
+        self.spin_off = 0; self.spin_rows = None
         gr = compose(pose, now, self.effects)
         self.head_top = gr.top
         if now < self.rainbow_until:          # 彩虹模式：把身體顏色換掉
@@ -875,6 +999,33 @@ class App:
         small = P.photo_from_ppm(tk, self.root, b''.join(data), KEY)   # Mac：透明色換成真的透明（alpha）
         # 最近鄰整數倍放大、整塊覆蓋（set），不會混色，透明色維持剛好 KEY
         self.root.tk.call(self.img, 'copy', small, '-zoom', self.S, self.S, '-compositingrule', 'set')
+
+    def _render_spin(self, pose, now):
+        """無重力自轉的一格：身體轉 pose['spin']，用實際像素畫好整張圖（不經過 -zoom）"""
+        S, ang = self.S, pose['spin']
+        gr, ic, self.head_top = compose_spin(pose, now, self.effects)
+        self.spin_off = SPIN_DY - pose.get('hop', 0)          # 小跳改成移視窗，才不會跳出畫布
+        rows = tuple(map(tuple, gr.c)); badge = tuple(map(tuple, ic.c)) if ic else ()
+        cmap = rainbow_map(now) if now < self.rainbow_until else {}
+        self.spin_rows = (rows, ang)
+        key = ('spin', rows, badge, ang, S, tuple(cmap.values()))
+        if key == self.last_key: return
+        self.last_key = key
+        rects = self.spin_rects.get(rows)
+        if rects is None:
+            if len(self.spin_rects) > 64: self.spin_rects.clear()
+            rects = self.spin_rects[rows] = grid_rects(rows)
+        W, H = GW * S, GH * S; bpp = 4 if self.sprite else 3
+        if len(self.spin_run) > 64: self.spin_run.clear()
+        def run(c):
+            c = cmap.get(c, c); r = self.spin_run.get((c, S))
+            if r is None: r = self.spin_run[(c, S)] = (bytes.fromhex(c[1:]) + b'\xff' * (bpp - 3)) * W
+            return r
+        buf = bytearray(W * H * 4) if self.sprite else bytearray(bytes.fromhex(KEY[1:]) * (W * H))
+        spin_raster(buf, bpp, S, rects, ang, grid_rects(badge) if badge else (), run)
+        if self.sprite: self.sprite.set_image(W, H, bytes(buf)); return   # Mac：圖和視窗一樣大，原生視窗照 1:1 顯示
+        big = P.photo_from_ppm(tk, self.root, b'P6 %d %d 255 ' % (W, H) + buf, KEY)
+        self.root.tk.call(self.img, 'copy', big, '-compositingrule', 'set')
 
     def show_hint(self):
         self.show_bubble(t('hint.bubble', key=self.key_name(), alt=P.ALT_NAME))
@@ -914,6 +1065,7 @@ class App:
     def set_mode(self, m):
         if m == self.mode: return
         self.mode = m; self.cfg['mode'] = m; self.save()
+        self.stop_zerog(False)                # 飄到一半切模式：無重力結束，切回來時不會接著飄
         self.apply_size()
         self.set_clickthrough(m == 'follow')
         self.held = False; self.press = None; self.sleeping = False
@@ -939,7 +1091,7 @@ class App:
     def toggle_zerog(self):
         self.zerog = not self.zerog; self.cfg['zerog'] = self.zerog; self.save()
         if not self.zerog and self.zerog_until:          # 正在飄就馬上結束、掉下來
-            self.zerog_until = 0; self.air = True
+            self.stop_zerog()
 
     def toggle_rainbow(self):
         self.rainbow = not self.rainbow; self.cfg['rainbow'] = self.rainbow; self.save()
@@ -960,9 +1112,43 @@ class App:
         """無重力 30 秒，往上飄起來（隨機觸發和小屋按鈕共用）"""
         if self.mode != 'pet' or self.held or self.hidden or self.burrow or self.heavy(): return False   # 頭上有小 Clawd 太重了，飄不起來
         now = time.perf_counter() if now is None else now
+        if not self.zerog_until: self.spin_w = 0.0            # 已經在飄（又按一次小屋的按鈕）→ 接著現在的轉速
         self.zerog_until = now + 30; self.launch = None
+        self.spin_home = None; self.spin_acc = SPIN_SOFT
+        self.spin_want = random.choice((-1, 1)) * 2 * math.pi / random.uniform(*SPIN_TURN)
         a = random.uniform(-2.4, -0.7); self.vx, self.vy = math.cos(a) * 90 * self.f, math.sin(a) * 90 * self.f
         return True
+
+    def stop_zerog(self, fall=True):
+        """提早結束無重力。fall：恢復重力掉下來（歪著的話在空中很快轉正，見 step_pet）；False：直接回正（躲起來、叫回來、換模式）"""
+        self.zerog_until = 0; self.spin_home = None; self.spin_w = 0.0
+        if fall: self.air = True; self.vy = 0
+        else: self.spin_a = 0.0
+
+    def spin_step(self, now, dt):
+        """飄浮中的一格：轉速慢慢追上想要的轉速；最後 SPIN_HOME 秒照計畫剛好轉回正面"""
+        left = self.zerog_until - now
+        if self.spin_home is None and left <= SPIN_HOME:
+            if left > SPIN_HOME - 0.3: self.spin_home = (now, spin_home_plan(self.spin_a, self.spin_w, self.spin_want, left))
+            elif not (self.spin_a or self.spin_w): return      # 快結束時才被放開：來不及轉一圈，正正地飄完
+        if self.spin_home:
+            self.spin_a, self.spin_w = spin_home_at(self.spin_home[1], now - self.spin_home[0]); return
+        d = self.spin_want - self.spin_w; lim = self.spin_acc * dt
+        self.spin_w += max(-lim, min(lim, d))
+        self.spin_a = (self.spin_a + self.spin_w * dt) % (2 * math.pi)
+
+    def spin_bump(self, now):
+        """碰到螢幕邊緣：反過來轉，轉速重新隨機。快結束、正在轉回正面時不改"""
+        if self.spin_home or now - self.spin_hit < SPIN_HIT_GAP: return
+        self.spin_hit = now; self.spin_acc = SPIN_HIT
+        d = -1 if self.spin_want > 0 else 1; old = abs(self.spin_want)
+        new = 2 * math.pi / random.uniform(*SPIN_TURN)
+        if abs(new - old) < 0.05: new = old - 0.1 if old > 0.8 else old + 0.1     # 太接近就看不出有變
+        self.spin_want = d * new
+
+    def spin_settle(self, p):
+        """這一格沒有在自轉（被拎著、站著、跟隨模式…）→ 角度歸零，不會留到下次"""
+        if 'spin' not in p: self.spin_a = self.spin_w = 0.0; self.spin_home = None
 
     # ── 叫回來、勿擾、出錯跌一跤、恢復預設（小屋、右鍵選單、熱鍵呼叫） ──
     def recall(self):
@@ -978,7 +1164,7 @@ class App:
             return
         l, t_, r, b = work_area(0, 0)                        # 主螢幕（左上角是 (0, 0) 的那個）
         self.burrow_spot = (None, 0.5, (l + r) / 2)
-        self.held = False; self.press = None; self.zerog_until = 0; self.launch = None; self.fleeing = False
+        self.held = False; self.press = None; self.stop_zerog(False); self.launch = None; self.fleeing = False
         self.react_until = 0; self.effects = []; self.rainbow_until = 0
         self.last_cross = now; self.home_mon = None          # 剛回來，先別跑去別的螢幕
         if self.hidden:
@@ -1011,7 +1197,7 @@ class App:
         """勿擾 minutes 分鐘（None＝睡到你叫醒）：安靜睡覺、不亂跑，只有 Claude Code 連動和你點它會醒；FPS 用深度待機"""
         now = time.perf_counter()
         self.dnd_until = now + minutes * 60 if minutes else float('inf')
-        if self.zerog_until: self.zerog_until = 0; self.air = True; self.vy = 0
+        if self.zerog_until: self.stop_zerog()
         self.react_until = 0; self.effects = []; self.fleeing = False; self.rainbow_until = 0; self.launch = None
         if self.mode == 'pet': self.beh = 'sleep'; self.beh_until = now + 5
         else: self.sleeping = True
@@ -1306,7 +1492,13 @@ class App:
     # ── 桌寵模式的滑鼠操作 ──
     def sprite_hit(self, cx, cy):
         """游標在 Clawd 畫出來的像素上嗎（含旁邊 1 格，比較好點）"""
-        if not self.cur_rows or not self.geom: return False
+        if not self.geom: return False
+        if self.spin_rows:                               # 自轉中：把游標轉回正面的座標再查
+            rows, ang = self.spin_rows; c, s = math.cos(ang), math.sin(ang)
+            dx, dy = (cx - self.geom[0]) / self.S - SPIN_CX, (cy - self.geom[1]) / self.S - SPIN_CY
+            gx, gy = math.floor(c * dx + s * dy + SPIN_CX), math.floor(c * dy - s * dx + SPIN_CY)
+            return any(rows[y][x] for y in range(max(0, gy - 1), min(GH, gy + 2)) for x in range(max(0, gx - 1), min(GW, gx + 2)))
+        if not self.cur_rows: return False
         gx, gy = (cx - self.geom[0]) // self.S, (cy - self.geom[1]) // self.S
         for yy in range(gy - 1, gy + 2):
             if 0 <= yy < GH:
@@ -1522,6 +1714,7 @@ class App:
         else:
             p = self.step_pet(now, dt, cx, cy, dist, lb)
 
+        self.spin_settle(p)
         self.cc_overlay(p, now)
 
         # 共用：點擊跳一下、落地壓扁、眨眼
@@ -1574,7 +1767,7 @@ class App:
 
     def hide_now(self):
         self.hidden = True; self.burrow = None; self.carry = None; self.effects = []; self.held = False; self.press = None
-        self.zerog_until = 0; self.launch = None; self.fleeing = False; self.vx = self.vy = 0
+        self.stop_zerog(False); self.launch = None; self.fleeing = False; self.vx = self.vy = 0
         self.hk.enable(False)
         if self.sprite: self.sprite.hide(); self.m_down = False
         else: self.root.withdraw()
@@ -1872,7 +2065,7 @@ class App:
                     else: self.fall_off(0)
 
         if heavy:
-            if self.zerog_until: self.zerog_until = 0; self.air = True; self.vy = 0   # 飄到一半小 Clawd 爬上來 → 太重，提早落地
+            if self.zerog_until: self.stop_zerog()   # 飄到一半小 Clawd 爬上來 → 太重，提早落地
             self.launch = None                                                       # 準備要跳 → 跳不動了
             if self.beh == 'roam': self.beh = 'idle'
             if self.on and not self.air: self.fall_off(self.walk_dir * 60 * f)      # 站在視窗上 → 撐不住，從旁邊滑下去
@@ -1888,7 +2081,8 @@ class App:
         # 無重力模式：像在太空一樣慢慢飄，碰到螢幕邊緣輕輕彈回；時間到就恢復重力掉下來
         if self.zerog_until:
             if now >= self.zerog_until:
-                self.zerog_until = 0; self.air = True; self.vy = 0
+                if self.spin_home: self.spin_a = 0.0             # 照計畫剛好轉回正面了，差的是不到一格的零頭
+                self.stop_zerog()
             else:
                 self.on = None; self.on_rect = None; self.on_seg = None; self.air = False; self.fleeing = False
                 lim = 260 * f
@@ -1897,11 +2091,20 @@ class App:
                 if math.hypot(self.vx, self.vy) < 40 * f:      # 太慢了就推自己一下，換個方向繼續漂
                     a = random.uniform(0, 2 * math.pi); self.vx, self.vy = math.cos(a) * 90 * f, math.sin(a) * 90 * f
                 self.fx += self.vx * dt; self.fy += self.vy * dt
-                top = t + GH * S
-                if self.fx < minx: self.fx = minx; self.vx = abs(self.vx) * 0.8
-                if self.fx > maxx: self.fx = maxx; self.vx = -abs(self.vx) * 0.8
-                if self.fy < top: self.fy = top; self.vy = abs(self.vy) * 0.8
-                if self.fy > b: self.fy = b; self.vy = -abs(self.vy) * 0.8
+                self.spin_step(now, dt)
+                # 邊界跟著角度變（斜著比較寬）；上面留整個視窗的高度，頭上的「?」才不會跑出螢幕。
+                # 往外飄著碰到才算撞牆；只是轉寬了、或飄進比較矮的螢幕，就慢慢推回來，不要瞬移
+                ex, ey = spin_extent(self.spin_a)
+                x0, x1 = minx + (ex - 9) * S, maxx - (ex - 9) * S
+                y0, y1 = t + (GH - SPIN_DY) * S, b + (GH - SPIN_DY - SPIN_CY - ey) * S
+                push = max(300 * f, lim) * dt; hit = False
+                if self.fx < x0: hit |= self.vx < 0; self.fx = min(x0, self.fx + push); self.vx = abs(self.vx) * (0.8 if self.vx < 0 else 1)
+                if self.fx > x1: hit |= self.vx > 0; self.fx = max(x1, self.fx - push); self.vx = -abs(self.vx) * (0.8 if self.vx > 0 else 1)
+                if self.fy < y0: hit |= self.vy < 0; self.fy = min(y0, self.fy + push); self.vy = abs(self.vy) * (0.8 if self.vy < 0 else 1)
+                if self.fy > y1: hit |= self.vy > 0; self.fy = max(y1, self.fy - push); self.vy = -abs(self.vy) * (0.8 if self.vy > 0 else 1)
+                if hit: self.spin_bump(now)
+                if self.fx + 15 * S > maxx + 9 * S: p['badge_left'] = True      # 右邊放不下頭上的符號
+                p['spin'] = self.spin_a
                 sw = math.sin(now * 2)
                 p.update(legs=3, al=round(-1 - sw), ar=round(-1 + sw), eyes='happy' if sw > -0.6 else 'open',
                          lx=1 if self.vx > 0 else -1)
@@ -1938,6 +2141,10 @@ class App:
                     if h and not self.on_rect: self.fall_off(0)
             else:
                 p.update(air_pose(self.vy / f)); self.fast = True
+                if self.spin_a:                          # 無重力提早結束、還歪著 → 往近的方向很快轉正
+                    a = (self.spin_a + math.pi) % (2 * math.pi) - math.pi; step = math.pi * dt / SPIN_RIGHT
+                    self.spin_a = 0.0 if abs(a) <= step else a - math.copysign(step, a)
+                    if self.spin_a: p['spin'] = self.spin_a
                 return p
 
         if self.air:
@@ -2147,7 +2354,7 @@ class App:
             return
         dt = max(0.0, min(0.05, now - self.tw_t)); self.tw_t = now
         S, S2, f = self.S, self.S2, self.f
-        gx, gy = self.geom
+        gx, gy = self.geom; gy -= self.spin_off * S       # 自轉時視窗往下補了幾格，扣回來
         bx = gx + FEETX * S                               # 本體身體中心（螢幕 x）
         if self.reaction(now) == 'dizzy': ctx = 'dizzy'
         elif self.mode == 'pet' and self.held: ctx = 'held'
@@ -2631,6 +2838,92 @@ if __name__ == '__main__':
                 for a_ in (0.0, 0.5, 0.9): sprite(('p', a_))
                 tower_sheet(os.devnull)                           # 塔的整張圖也畫一遍（不留檔）
                 app.cc_sessions = {}; app.tower = []
+            def spin_test():                                  # 無重力自轉：用假的時間飄完 30 秒（不等），再試每一種提早結束
+                def fail(msg): app.errors += 1; print('spin FAIL:', msg)
+                keep = dict(vars(app)); keep_cfg = dict(app.cfg)
+                lo, hi = (2 * math.pi / x for x in reversed(SPIN_TURN))
+                clock = [time.perf_counter()]; H = 1 / 60
+                def frame(draw=False):
+                    clock[0] += H; app.mons_t = app.plat_t = clock[0]
+                    p = app.step_pet(clock[0], H, -5000, -5000, 0, False)
+                    app.spin_settle(p); app.cc_overlay(p, clock[0])
+                    if draw: app.render(p, clock[0]); app.place()
+                    return p
+                def begin(secs=0):                            # 從地板正中間飄起來，先飄 secs 秒
+                    l_, t_, r_, b_ = app.mon_at(app.fx) or work_area(app.fx, app.fy)
+                    app.mode = 'pet'; app.held = app.air = app.hidden = False; app.burrow = app.launch = app.menu = None
+                    app.on = app.on_rect = app.on_seg = None; app.tower = []; app.dnd_until = 0; app.react_until = 0
+                    app.plats = []; app.fx, app.fy = (l_ + r_) / 2, b_; app.zerog = True; app.zerog_until = 0
+                    app.cc_state = None; app.cc_oops_until = 0; app.effects = []; app.rainbow_until = 0
+                    if not app.start_zerog(clock[0]): fail('飄不起來')
+                    for _ in range(int(secs / H)): frame()
+                try:
+                    seen = set(); hits = 0; top_w = 0; jump = 0
+                    begin()
+                    while app.zerog_until:                    # 完整飄一次
+                        want, a0, x0, y0 = app.spin_want, app.spin_a, app.fx, app.fy
+                        homing = app.spin_home is not None
+                        p = frame()
+                        if not app.zerog_until: break
+                        seen.add(int(app.spin_a % (2 * math.pi) / (math.pi / 4))); top_w = max(top_w, abs(app.spin_w))
+                        jump = max(jump, math.hypot(app.fx - x0, app.fy - y0))
+                        if app.spin_want != want:
+                            hits += 1
+                            if app.spin_want * want > 0 or abs(app.spin_want - want) < 0.05 or not lo - 0.11 <= abs(app.spin_want) <= hi + 0.11:
+                                fail('撞牆後的轉速不對 %.2f -> %.2f' % (want, app.spin_want))
+                    if len(seen) != 8: fail('沒有轉完一圈：%s' % sorted(seen))
+                    if top_w > hi + 0.15: fail('轉太快 %.2f' % top_w)
+                    if jump > 12 * app.f: fail('位置跳了 %.1f px' % jump)
+                    a_end = (a0 + math.pi) % (2 * math.pi) - math.pi
+                    if abs(a_end) > 0.02 or 'spin' in p or app.spin_a or not app.air: fail('結束時沒有回正 %.3f %s' % (a_end, p))
+                    for side in (-1, 1):                      # 撞左右牆一定會改轉向
+                        begin(2); app.spin_hit = -1e9; want = app.spin_want
+                        app.fx = -1e6 if side < 0 else 1e6; app.vx = side * 100 * app.f; frame()
+                        if app.spin_want * want >= 0: fail('撞牆沒有反過來轉')
+                    # 提早結束：下一格（或在空中 SPIN_RIGHT 秒內）就是正的
+                    def tower_heavy(): app.tower = [{'id': 'x', 'start': 0, 'leave': None}]
+                    def grabbed(): app.held = True; app.held_t = clock[0]; app.grab = (0, 0); app.hist = []
+                    ways = {'抓起來': grabbed, '關掉開關': app.toggle_zerog, '勿擾': lambda: app.set_dnd(30), '太重': tower_heavy,
+                            '換模式': lambda: app.set_mode('follow'), '全螢幕躲起來': app.hide_now, '叫回來': app.recall}
+                    for name, act in ways.items():
+                        begin(4)
+                        if not app.spin_a: fail(name + '：還沒開始轉')
+                        act()
+                        if name in ('換模式', '全螢幕躲起來', '叫回來'): p = {}     # 這幾種不走 step_pet，角度要馬上歸零
+                        else:
+                            for _ in range(1 if name == '抓起來' else int(SPIN_RIGHT / H) + 2): p = frame()
+                        if app.spin_a or 'spin' in p: fail(name + '：歪歪的 %.2f' % app.spin_a)
+                        if name != '抓起來' and app.zerog_until: fail(name + '：還在飄')
+                        app.held = False
+                        if name == '全螢幕躲起來': app.come_back(time.perf_counter(), 0, 0)
+                    # 畫出來：「?」要完整、只有調色盤裡的顏色，畫完換回一般畫法要重畫
+                    begin(3); app.cc_state = 'ask'
+                    for k in range(24):
+                        a = k * math.pi / 12; q = {'legs': 3, 'al': 0, 'ar': -2, 'eyes': 'open', 'spin': a}; app.cc_overlay(q, k * 0.1)
+                        for left in (False, True):
+                            q['badge_left'] = left; ic = compose_spin(q, k * 0.1)[1]
+                            n = sum(c == BANG for row in ic.c for c in row)
+                            if n != sum(r_.count('#') for r_ in Q_G) or any(ic.c[0][x] == BANG for x in range(GW)): fail('「?」被裁掉了 %.1f' % a)
+                    p = frame(True); app.cc_state = 'ask'; p = frame(True)
+                    if not p.get('ask') or app.spin_off != SPIN_DY or not app.spin_rows: fail('自轉時沒畫出「?」')
+                    if not app.sprite:
+                        cols = {app.img.get(x, y) for y in range(0, GH * app.S, 2) for x in range(0, GW * app.S, 2)}
+                        cols = {c if isinstance(c, tuple) else tuple(map(int, c.split())) for c in cols}
+                        ok = {tuple(bytes.fromhex(c[1:])) for c in (KEY, OUTLINE, BODY, HI, SH, SIDE, LEG, EYE, BANG)}
+                        if cols - ok: fail('混到別的顏色 %s' % (cols - ok))
+                    app.render({'eyes': 'open'}, clock[0]); app.place()
+                    if app.spin_off or app.spin_rows or app.last_key[0] == 'spin': fail('沒有換回一般畫法')
+                    # 每格畫圖時間（現在的 S，和最大的 10）
+                    ts = []
+                    for S_ in (app.S, 10):
+                        rects = grid_rects(compose_spin({'legs': 3, 'spin': 0.6}, 0)[0].c); t0 = time.perf_counter()
+                        for k in range(20):
+                            spin_raster(bytearray(bytes.fromhex(KEY[1:]) * (GW * GH * S_ * S_)), 3, S_, rects, k * 0.3, (), lambda c: bytes.fromhex(c[1:]) * (GW * S_))
+                        ts.append('S=%d %.2f ms' % (S_, (time.perf_counter() - t0) / 20 * 1000))
+                    print('spin test: done, wall hits %d, top speed %.2f rad/s, raster %s' % (hits, top_w, ', '.join(ts)))
+                finally:                                      # 全部還原（位置、模式、開關…），視窗大小照原本的模式重設
+                    vars(app).update(keep); app.cfg.clear(); app.cfg.update(keep_cfg)
+                    app.apply_size(); app.set_clickthrough(app.mode == 'follow'); app.render({'eyes': 'open'}, time.perf_counter()); app.place()
             def house_test():                                 # 小屋：字表涵蓋所有文字、每頁每種狀態畫一遍、每個感應區都叫得到 App
                 import clawd_house, pixel_ui
                 def fail(msg): app.errors += 1; print('house FAIL:', msg)
@@ -2776,6 +3069,7 @@ if __name__ == '__main__':
                 h.tab = 2; h.hide()
                 print('i18n test: done, languages', codes)
             R.after(5440, cc_test)
+            R.after(5445, spin_test)
             R.after(5450, pose_test)
             R.after(5460, house_test)
             R.after(5470, menu_test)
