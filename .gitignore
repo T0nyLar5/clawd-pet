@@ -17,7 +17,7 @@ frames_*.png
 house_*.png
 /release/
 
-# tools\promo_video.py 輸出的宣傳短片影格
+# tools\promo\ 輸出的宣傳短片和配樂
 /promo/
 
 # 宣傳短片、標題動圖的腳本：只留在本機

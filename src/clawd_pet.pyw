@@ -707,8 +707,8 @@ LOOK_DELAY = 0.25                   # 眼睛追游標慢幾秒才轉過去（太
 
 # 少量、會回應你行為的小彩蛋（不隨機、不進選單）
 POKE_COUNT, POKE_WINDOW = 10, 4.0   # 戳太多下會生氣：POKE_WINDOW 秒內點了 POKE_COUNT 下
-HUFF_DUR = 5.0                      # 生氣總長：鼓臉頰冒 💢 → 背對你 → 轉回來
-HUFF_FRONT, HUFF_TURN = 0.8, 0.9    # 其中：一開始面對你鼓臉頰幾秒、最後轉回來幾秒（中間就是背對你）
+HUFF_DUR = 5.0                      # 生氣總長：瞇眼冒 💢 → 背對你 → 轉回來
+HUFF_FRONT, HUFF_TURN = 0.8, 0.9    # 其中：一開始面對你瞇眼冒 💢 幾秒、最後轉回來幾秒（中間就是背對你）
 WELCOME_IDLE = 300                  # 滑鼠鍵盤多久沒動算「你離開了」：之後一動就揮手歡迎你
 WELCOME_DUR, WELCOME_WAKE = 2.4, 0.8   # 揮手總長；睡著時先伸懶腰醒來的那一段（含在總長裡）
 HOVER_STILL = 5.0                   # 游標停在身上完全不動幾秒，它會走開
@@ -1382,7 +1382,7 @@ class App:
         return False          # click / q / switch：只有跳一下或頭上的符號，身體照原本狀態
 
     def huff_pose(self, p):
-        """生氣：面對你鼓臉頰冒 💢 → 背對你賭氣 → 轉回來斜眼看一下。被戳時瞥你一眼再背回去（不會重新計時）"""
+        """生氣：面對你瞇眼冒 💢 → 背對你賭氣 → 轉回來斜眼看一下。被戳時瞥你一眼再背回去（不會重新計時）"""
         now = time.perf_counter(); t = now - self.react_t0
         if t < HUFF_FRONT:
             sh = int(t * 14) % 2

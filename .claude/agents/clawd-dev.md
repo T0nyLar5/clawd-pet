@@ -15,10 +15,10 @@ tools: Read, Edit, Write, Grep, Glob, Bash, PowerShell
 - 設計可以有創意、加可愛小巧思；但規格不清楚、會影響做法的地方，回報時列成問題，不要自己猜一個大方向。
 - 小屋或右鍵選單**新增了文字**，要加進 `lang\zh-TW.json` 再用 `t('鍵名')` 取用（其他語言缺的會退回繁中），告訴主對話需要重烤字表（字型原檔不在專案裡，你可能無法自己烤）。
 - 不要手改 `pixel_font.py` 和 `Clawd\` 資料夾（hook 會擋下）。
-- 新的常數放在相關段落、取好懂的大寫名字，並在 `docs/10-常調數字.md` 補一行。
+- 新的常數放在相關段落、取好懂的大寫名字，旁邊用註解寫用途和單位；使用者可能想調的，在 `docs/10-常調數字.md` 補一行（只寫名稱，不抄數值）。
 
 ## 改完
-1. `python src\clawd_pet.pyw --selftest`，最後一行必須是 `selftest errors: 0`；不是 0 就看 `error.log` 修到好。
+1. `python src\clawd_pet.pyw --selftest`，最後一行必須是 `selftest errors: 0`；不是 0 就看終端機輸出裡的 `FAIL` 行，有例外再看 `src\error.log` 修到好。
 2. 改到動畫或表情時，用 `python tools\frames.py <反應> -o <暫存路徑>.png` 畫逐格圖，自己看過一次，把圖的路徑附在回報裡。
 3. 相關文件（README、docs）跟著程式改。決策紀錄（docs/11）由主對話寫，你只要在回報裡建議一句「決定＋原因」。
 

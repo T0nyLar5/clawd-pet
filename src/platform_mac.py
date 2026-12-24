@@ -633,7 +633,7 @@ def single_instance():
         return False
 
 # ───────────────────────── 開機自動啟動、桌面捷徑、剪貼簿（小屋「系統」頁用） ─────────────────────────
-# ※ 還沒在 Mac 上實測（見 docs/16）。開機啟動用 LaunchAgent；桌面捷徑先不支援
+# 開機啟動用 LaunchAgent（見 docs/16）；桌面捷徑先不支援
 import plistlib, subprocess, sys
 LAUNCH_DIR = os.path.expanduser('~/Library/LaunchAgents')
 LAUNCH_LABEL = 'com.clawd.desktop-pet'

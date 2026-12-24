@@ -20,8 +20,8 @@ A pixel-art Clawd that lives on your desktop. It runs on **Windows 10/11** and *
 ## Features
 
 - **Desktop-pet mode (default)**: Clawd climbs out of the ground, sometimes holding up a little treasure, and lives on your taskbar. It strolls, sits, daydreams (with the odd blink, tiptoe or look around) and sleeps, sometimes with a dream bubble. It hops between monitors, stands on top of your windows (and rides along when you drag them), and runs away when your cursor gets close.
-- **Follow mode**: Clawd trots along at the bottom-right of your cursor, gets dizzy when you shake the mouse, sits down when you stop, and falls asleep after a while. Clicks pass straight through it.
-- **Play with it**: click it, pet it with the cursor, pick it up, shake it, throw it. Click it 10 times in a row and it sulks. Wave hello when you come back after being away.
+- **Follow mode**: Clawd sticks to the bottom-right of your cursor, gets dizzy when you shake the mouse, sits down when you stop, and falls asleep after a while. Clicks pass straight through it.
+- **Play with it**: click it, pet it with the cursor, pick it up, shake it, throw it. Click it 10 times in a row and it sulks. It waves hello when you come back after being away.
 - **Do-not-disturb**: let it sleep for 30 min, 60 min or indefinitely.
 - **Hides during fullscreen** apps (games, video) and comes back afterwards.
 - **Battery saver**: drops its frame rate when asleep or idle, and a bit more when a laptop is unplugged.
@@ -43,9 +43,9 @@ A pixel-art Clawd that lives on your desktop. It runs on **Windows 10/11** and *
 | Switch between desktop-pet and follow mode | **F9** or Ctrl+Alt+C | **F9** (fn+F9 on laptops) or Ctrl+Option+C |
 | Quit | Ctrl+Alt+Q, or right-click, then "Bye" | Ctrl+Option+Q, or right-click, then "Bye" |
 | Can't find Clawd? Bring it back | Ctrl+Alt+H | Ctrl+Option+H |
-| Right-click menu (desktop-pet mode) | Open Clawd House, size, quit | same |
+| Right-click menu (desktop-pet mode) | Open Clawd House, size, do-not-disturb, quit | same |
 
-All shortcuts are listed behind the "?" at the bottom of Clawd House. You can change the toggle key in `settings.json` (`"toggle_key": "F1"` ... `"F12"`).
+All shortcuts are listed behind the "?" at the bottom of Clawd House. You can change the toggle key in `settings.json` (for example `"toggle_key": "F8"`; F1 to F24 on Windows, F1 to F20 on macOS), then restart Clawd.
 
 ## Claude Code plugin (optional)
 
@@ -110,7 +110,7 @@ Clawd is a character created by Anthropic. This is an unofficial fan project: it
 ## 功能
 
 - **桌寵模式（預設）**：Clawd 從地底爬出來（有時會舉著挖到的小寶藏），住在工作列上。會散步、坐著、發呆（偶爾眨眨眼、踮踮腳、左右張望）、睡覺（有時會冒出夢泡泡）；會在多個螢幕之間跑，會站到視窗上（你拖視窗它也跟著走），游標靠近就跑開。
-- **跟隨模式**：Clawd 跟在游標右下方小跑步，滑鼠甩太快會暈，停下來會坐下、再久一點就睡著。點擊會穿透它。
+- **跟隨模式**：Clawd 黏在游標右下方跟著走，滑鼠甩太快會暈，停下來會坐下、再久一點就睡著。點擊會穿透它。
 - **互動**：點它、用游標摸它、拎起來、甩、丟出去。連點 10 下它會賭氣；你離開很久回來，它會揮手歡迎。
 - **勿擾（讓我睡）**：睡 30 分、60 分或一直睡。
 - **全螢幕自動躲起來**（遊戲、影片），離開後再回來。
@@ -133,9 +133,9 @@ Clawd is a character created by Anthropic. This is an unofficial fan project: it
 | 切換桌寵／跟隨模式 | **F9** 或 Ctrl+Alt+C | **F9**（筆電按 fn+F9）或 Ctrl+Option+C |
 | 離開 | Ctrl+Alt+Q，或右鍵 →「說掰掰」 | Ctrl+Option+Q，或右鍵 →「說掰掰」 |
 | 找不到 Clawd，叫它回來 | Ctrl+Alt+H | Ctrl+Option+H |
-| 右鍵選單（桌寵模式） | 打開小屋、改大小、結束 | 同左 |
+| 右鍵選單（桌寵模式） | 打開小屋、改大小、勿擾、結束 | 同左 |
 
-所有快捷鍵可在小屋最下面的「？」查看。切換鍵可在 `settings.json` 改（`"toggle_key": "F1"` ～ `"F12"`）。
+所有快捷鍵可在小屋最下面的「？」查看。切換鍵可在 `settings.json` 改（例如 `"toggle_key": "F8"`；Windows 可用 F1～F24，Mac 可用 F1～F20），改完重開 Clawd。
 
 ## Claude Code 插件（可選）
 
