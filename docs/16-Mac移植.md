@@ -23,7 +23,7 @@ Mac 版一樣只用內建的 tkinter + ctypes，不用 pyobjc。座標都換成�
 | 站在視窗上 | `EnumWindows` | `CGWindowListCopyWindowInfo`（只讀位置、不讀標題，所以不用權限） |
 | 地板 | 工作列上緣 | Dock 上緣（Dock 自動隱藏時是螢幕底部） |
 | 全域熱鍵 | F9 用 `RegisterHotKey`，Ctrl+Alt 組合用輪詢 | 全部用 Carbon `RegisterEventHotKey` |
-| 只能開一隻 | 具名 mutex | 暫存資料夾的 `clawd_pet.lock`（`fcntl.flock`） |
+| 只能開一隻 | 具名 mutex | 家目錄的 `~/.clawd_pet.lock`（`fcntl.flock`；launchd 和終端機的 `TMPDIR` 可能不同，不能放暫存資料夾） |
 | 開機啟動 | 登錄檔 `Run`，只有 exe 版 | `~/Library/LaunchAgents/com.clawd.desktop-pet.plist`，`.pyw` 版就有 |
 | 桌面捷徑 | 有，只有 exe 版 | 沒有（`HAS_SHORTCUT = False`） |
 | 首次詢問 | 只有 exe 版會問 | `.pyw` 版會問，只問開機啟動 |
@@ -37,11 +37,12 @@ Mac 版一樣只用內建的 tkinter + ctypes，不用 pyobjc。座標都換成�
 - **熱鍵不用輪詢**：`CGEventSourceKeyState` 沒有「輸入監控」權限讀不到一般按鍵，而且權限會記在「誰開了 Clawd」，換個開法就失效（決策 47）。Carbon 允許兩個程式註冊同一組熱鍵，所以開著 Clawd 也能跑 `--selftest`。
 - **關掉開機啟動時，不要呼叫 `launchctl bootout`**：登入時由 launchd 開的 Clawd 就是那個 job，bootout 會把正在跑的 Clawd 一起關掉。只刪 plist，下次登入就不會再跑（決策 45）。
 - **超過 30 FPS 時要調 `_tkinter.setbusywaitinterval`**：Tcl 9 下的 tkinter 每 20ms 才看一次事件，不調的話最快約 47 FPS（決策 46）。
+- **Tk 對話框和泡泡改用浮動層級（`set_floating`）**：Tk 9 在 macOS 上對 `overrideredirect` 的 Toplevel 只設 `-topmost` 容易被蓋住，建立後再把 `NSWindow` 設成 `NSFloatingWindowLevel`（level 3）。
 
 ## 和 Windows 不一樣的地方
 
 - 筆電的 F9 要按 fn+F9。
-- Mac 的全螢幕 App 在自己的 Space，Clawd 本來就不會出現在那裡；偵測到時還是會鑽下去躲好。
+- Mac 的全螢幕 App 在自己的 Space，Clawd 本來就不會出現在那裡；偵測到時還是會鑽下去躲好（有瀏海的 MacBook 會扣掉 `safeAreaInsets` 的上緣高度，並確認該螢幕沒有桌面層，避免 Dock 自動隱藏＋一般視窗最大化時誤判）。
 - Clawd 不會出現在 Dock 和 Cmd+Tab，每個桌面（Space）都看得到。
 - 在「系統設定 > 登入項目」裡關掉 Clawd 時，小屋偵測不到，仍然顯示開著。
 
@@ -49,5 +50,3 @@ Mac 版一樣只用內建的 tkinter + ctypes，不用 pyobjc。座標都換成�
 
 - 打包成 `.app`（做好後，開機啟動要改指向它）。
 - 多螢幕實機測試。
-- 系統語言偵測（`NSLocale`）和系統選單、泡泡的字型。
-- 無重力自轉的畫面。

@@ -858,7 +858,7 @@ class App:
         self.rgba = {}; self.cur_rows = None                       # Sprite 用：顏色 → RGBA 快取、目前這格（滑鼠點到哪用）
         self.m_lb = self.m_rb = self.m_down = False                # Sprite 用：上一格的左右鍵、是不是在 Clawd 身上按下的
 
-        self.ft = P.FrameTimer() if hasattr(P, 'FrameTimer') else None; self.by_after = True
+        self.ft = P.FrameTimer() if hasattr(P, 'FrameTimer') else None; self.by_after = True; self.tick_job = None
         now = time.perf_counter()
         self.mode = self.cfg.get('mode', 'pet') if self.cfg.get('mode') in ('pet', 'follow') else 'pet'
         self.size = min(2, max(0, int(self.cfg.get('size', 1))))
@@ -975,7 +975,7 @@ class App:
         if self.burrow:
             if self.fullscreen_hide and fullscreen_app(self.hwnd): self.hide_now()   # 一開就有全螢幕程式：先不出來，等它關掉再爬
             else: self.burrow = ('up', self.last)    # 上面的準備工作花了一點時間，動畫從現在才開始算
-        self.by_after = True; P.timer_begin(); r.after(30, self.tick)
+        self.by_after = True; P.timer_begin(); self.tick_job = r.after(30, self.tick)
 
     def save(self):
         if not self.selftest: save_cfg(self.cfg)   # 自我測試時不要蓋掉你的設定
@@ -1125,6 +1125,9 @@ class App:
             a.pack(anchor='w', pady=(0, 6))
             a.bind('<Button-1>', lambda e: fn())          # 接著 Toplevel 的綁定把泡泡關掉
         b.bind('<Button-1>', lambda e: self.close_hint())
+        b.update_idletasks()
+        try: P.set_floating(b)
+        except Exception: pass
         self.bubble_t = time.perf_counter(); self.bubble_life = life
 
     def key_name(self):
@@ -1148,7 +1151,7 @@ class App:
         self.stop_zerog(False)                # 飄到一半切模式：無重力結束，切回來時不會接著飄
         self.apply_size()
         self.set_clickthrough(m == 'follow')
-        self.held = False; self.press = None; self.sleeping = False; self.launch = None     # 蹲到一半切模式：不跳了
+        self.held = False; self.press = None; self.m_down = False; self.sleeping = False; self.launch = None     # 蹲到一半切模式：不跳了
         if self.burrow and self.burrow[0] in ('up', 'show'): self.burrow = None   # 爬到一半換模式：直接出來
         self.carry = None
         self.fprev = cursor()                 # 跟隨模式算游標速度用
@@ -1244,7 +1247,7 @@ class App:
             return
         l, t_, r, b = work_area(0, 0)                        # 主螢幕（左上角是 (0, 0) 的那個）
         self.burrow_spot = (None, 0.5, (l + r) / 2)
-        self.held = False; self.press = None; self.stop_zerog(False); self.launch = None; self.fleeing = False
+        self.held = False; self.press = None; self.m_down = False; self.stop_zerog(False); self.launch = None; self.fleeing = False
         self.react_until = 0; self.effects = []; self.rainbow_until = 0
         self.last_cross = now; self.home_mon = None          # 剛回來，先別跑去別的螢幕
         if self.hidden:
@@ -1522,6 +1525,10 @@ class App:
     def quit(self):
         if not self.alive: return
         self.alive = False
+        if self.tick_job:
+            try: self.root.after_cancel(self.tick_job)
+            except Exception: pass
+            self.tick_job = None
         self.save()
         try: self.hk.stop()
         except Exception: pass
@@ -1597,7 +1604,7 @@ class App:
             gx, gy = math.floor(c * dx + s * dy + SPIN_CX), math.floor(c * dy - s * dx + SPIN_CY)
             return any(rows[y][x] for y in range(max(0, gy - 1), min(GH, gy + 2)) for x in range(max(0, gx - 1), min(GW, gx + 2)))
         if not self.cur_rows: return False
-        gx, gy = (cx - self.geom[0]) // self.S, (cy - self.geom[1]) // self.S
+        gx, gy = math.floor((cx - self.geom[0]) / self.S), math.floor((cy - self.geom[1]) / self.S)
         for yy in range(gy - 1, gy + 2):
             if 0 <= yy < GH:
                 row = self.cur_rows[yy]
@@ -1608,18 +1615,20 @@ class App:
     def sprite_mouse(self, cx, cy):
         """Mac：原生視窗收不到 Tk 事件，改成每格輪詢滑鼠，照 Windows 版的 on_press／on_motion／on_release／on_menu 走。
         游標在 Clawd 身上才接收點擊（不然點擊穿透到後面的視窗）；在身上按下去之後一直接收到放開為止"""
-        lb, rb = key_down(1), key_down(2)
+        lb_raw, rb_raw = key_down(1), key_down(2)
+        ctrl_click = lb_raw and not self.m_lb and not self.m_down and key_down(0x11)
+        rb = rb_raw or ctrl_click
         on_menu = bool(self.menu and not self.menu.closed and self.menu.contains_screen(cx, cy))
         hit = self.mode == 'pet' and not on_menu and self.sprite_hit(cx, cy)   # 選單蓋在 Clawd 身上時，點的是選單
         self.sprite.set_clickthrough(not (hit or self.m_down))
-        if lb and not self.m_lb and hit:
+        if lb_raw and not self.m_lb and not ctrl_click and hit:
             self.m_down = True; self.on_press(None)
-        elif lb and self.m_down:
+        elif lb_raw and self.m_down:
             self.on_motion(None)
-        elif not lb and self.m_down:
+        elif not lb_raw and self.m_down:
             self.m_down = False; self.on_release(None)
         if rb and not self.m_rb and hit: self.on_menu(_At(cx, cy))
-        self.m_lb, self.m_rb = lb, rb
+        self.m_lb, self.m_rb = lb_raw, rb
 
     def on_press(self, e):
         self.wake()
@@ -1730,10 +1739,11 @@ class App:
         ft = self.ft
         if ft and ft.ok and not self.root.tk.call('after', 'info'):
             if self.by_after: self.by_after = False; P.timer_end()
+            self.tick_job = None
             ft.arm(sec)
         else:
             if not self.by_after: self.by_after = True; P.timer_begin()
-            self.root.after(max(1, int(sec * 1000)), self.tick)
+            self.tick_job = self.root.after(max(1, int(sec * 1000)), self.tick)
 
     def mainloop(self):
         ft, tk_ = self.ft, self.root.tk
@@ -3146,6 +3156,8 @@ if __name__ == '__main__':
             def menu_test():                                  # 像素右鍵選單：字表、翻邊計算、開關、各選項回呼、點外面關閉
                 import pixel_ui
                 def fail(msg): app.errors += 1; print('menu FAIL:', msg)
+                if pixel_ui.Surface(2, 2, pixel_ui.MENU_KEY).rgba(pixel_ui.MENU_KEY)[:4] != b'\x00\x00\x00\x00':
+                    fail('透明像素沒有轉成全 0（premultiplied alpha）')
                 its = app.menu_items()
                 labels = [it[1] for it in its if it[0] != 'sep'] + [s[1] for it in its if it[0] == 'sub' for s in it[3]]
                 miss = pixel_ui.missing_chars(labels)
@@ -3290,11 +3302,23 @@ if __name__ == '__main__':
                 # 首次詢問：勾一個按「好」、按「之後再說」、Esc；都只回呼一次、視窗關掉
                 got = []
                 d = clawd_house.SetupDialog(R, lambda a_, b_: got.append((a_, b_)))
+                if P.IS_MAC and (P.msg(P.frame_handle(d.win), 'level', restype=P.c_long) or 0) < 3:
+                    fail('Mac：首次詢問視窗沒有設成浮動層級（level < 3）')
                 d.render(); d.activate(('chk', 'autostart')); d.hover = ('btn', 'ok'); d.render(); d.activate(('btn', 'ok')); d.activate(('btn', 'ok'))
                 d2 = clawd_house.SetupDialog(R, lambda a_, b_: got.append((a_, b_))); d2.activate(('chk', 'shortcut')); d2.activate(('btn', 'later'))
                 if got != [(False, True), (False, False)] or not d.closed or not d2.closed: fail(f'首次詢問回呼 {got}')
-                d3 = clawd_house.SetupDialog(R, lambda a_, b_: None); d3.compose()   # 不支援捷徑的平台（Mac）不能出現捷徑那一列
+                esc_got = []
+                d3 = clawd_house.SetupDialog(R, lambda a_, b_: esc_got.append((a_, b_))); d3.compose()   # 不支援捷徑的平台（Mac）不能出現捷徑那一列
                 if any(r_[4] == ('chk', 'shortcut') for r_ in d3.regions) != bool(P.HAS_SHORTCUT): fail('首次詢問的捷徑列和 HAS_SHORTCUT 不一致')
+                if P.IS_MAC:
+                    d3.win.update_idletasks()
+                    d3._cursor = lambda: (-99999, -99999); d3._mac_poll()
+                    if P.simulate_combo(0x1B, plain=True): fail('Mac：游標不在首次詢問視窗上，卻註冊了全域 Esc 熱鍵')
+                    d3._cursor = lambda: (d3.win.winfo_x() + 10, d3.win.winfo_y() + 10); d3._mac_poll()
+                    if P.simulate_combo(0x1B, plain=True):
+                        pump_window_events(R); d3._mac_poll()
+                        if not d3.closed or esc_got != [(False, False)]: fail(f'Mac：首次詢問 Esc 熱鍵沒作用 closed={d3.closed} got={esc_got}')
+                        if P.simulate_combo(0x1B, plain=True): fail('首次詢問關了，Esc 熱鍵還沒放掉')
                 d3.close()
                 calls = []
                 was = (app.make_shortcut, app.set_autostart, app.hint_later, dict(app.cfg))

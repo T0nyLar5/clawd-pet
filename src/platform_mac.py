@@ -8,7 +8,7 @@
 需要的系統權限：無（視窗位置不用「螢幕錄製」權限，只有視窗標題才要，我們不讀標題）。
 需要 Tk 8.6 以上（系統內建的 /usr/bin/python3 是 Tk 8.5，透明視窗不能用；見 docs/16）。
 """
-import ctypes, ctypes.util, fcntl, os, platform, re, struct, tempfile, threading, time, zlib
+import ctypes, ctypes.util, fcntl, os, platform, re, struct, threading, time, zlib
 from ctypes import c_void_p, c_char_p, c_double, c_bool, c_int32, c_uint32, c_int64, c_long, c_ulong
 
 IS_MAC, IS_WIN = True, False
@@ -30,12 +30,13 @@ _qc = ctypes.cdll.LoadLibrary('/System/Library/Frameworks/QuartzCore.framework/Q
 class CGPoint(ctypes.Structure): _fields_ = [('x', c_double), ('y', c_double)]
 class CGSize(ctypes.Structure): _fields_ = [('w', c_double), ('h', c_double)]
 class CGRect(ctypes.Structure): _fields_ = [('o', CGPoint), ('s', CGSize)]
+class NSEdgeInsets(ctypes.Structure): _fields_ = [('top', c_double), ('left', c_double), ('bottom', c_double), ('right', c_double)]
 
 # ───────────────────────── Objective-C runtime 小工具 ─────────────────────────
 _objc.objc_getClass.restype = c_void_p; _objc.objc_getClass.argtypes = [c_char_p]
 _objc.sel_registerName.restype = c_void_p; _objc.sel_registerName.argtypes = [c_char_p]
 _MSG = ctypes.cast(_objc.objc_msgSend, c_void_p).value
-# x86_64 上回傳大結構（NSRect）要用 objc_msgSend_stret；arm64 沒有這個函式，一律用 objc_msgSend
+# x86_64 上回傳大結構（NSRect、NSEdgeInsets）要用 objc_msgSend_stret；arm64 沒有這個函式，一律用 objc_msgSend
 _MSG_STRET = ctypes.cast(_objc.objc_msgSend_stret, c_void_p).value if platform.machine() == 'x86_64' else _MSG
 _fns, _sels = {}, {}
 
@@ -50,7 +51,7 @@ def msg(obj, sel, *args, restype=c_void_p, argtypes=()):
     key = (restype, tuple(argtypes))
     f = _fns.get(key)
     if f is None:
-        addr = _MSG_STRET if restype is CGRect else _MSG
+        addr = _MSG_STRET if restype in (CGRect, NSEdgeInsets) else _MSG
         f = _fns[key] = ctypes.CFUNCTYPE(restype, c_void_p, c_void_p, *argtypes)(addr)
     return f(obj, _sel(sel), *args)
 
@@ -68,6 +69,8 @@ _cg.CGEventSourceSecondsSinceLastEventType.argtypes = [c_int32, c_uint32]
 _cg.CGWindowListCopyWindowInfo.restype = c_void_p; _cg.CGWindowListCopyWindowInfo.argtypes = [c_uint32, c_uint32]
 _cg.CGRectMakeWithDictionaryRepresentation.restype = c_bool
 _cg.CGRectMakeWithDictionaryRepresentation.argtypes = [c_void_p, ctypes.POINTER(CGRect)]
+_cg.CGWindowLevelForKey.restype = c_int32; _cg.CGWindowLevelForKey.argtypes = [c_int32]
+_DESKTOP_LEVEL = _cg.CGWindowLevelForKey(18)      # kCGDesktopIconWindowLevelKey：一般桌面 Space 才有，原生全螢幕 Space 沒有
 _cf.CFRelease.argtypes = [c_void_p]
 _cf.CFArrayGetCount.restype = c_long; _cf.CFArrayGetCount.argtypes = [c_void_p]
 _cf.CFArrayGetValueAtIndex.restype = c_void_p; _cf.CFArrayGetValueAtIndex.argtypes = [c_void_p, c_long]
@@ -250,8 +253,8 @@ class ComboHotkeys:
         self.regs = {}
 
 # ───────────────────────── 螢幕 ─────────────────────────
-def _screens():
-    """[(frame, visibleFrame)]，已換成左上角原點：(l, t, r, b)"""
+def _screen_infos():
+    """[(frame, visibleFrame, safe_top)]，已換成左上角原點：(l, t, r, b)；safe_top 是瀏海安全區高度（非瀏海機為 0）"""
     arr = msg(cls('NSScreen'), 'screens')
     n = msg(arr, 'count', restype=c_ulong) or 0
     out, H0 = [], None
@@ -260,8 +263,14 @@ def _screens():
         f = msg(s, 'frame', restype=CGRect); v = msg(s, 'visibleFrame', restype=CGRect)
         if H0 is None: H0 = f.o.y + f.s.h            # 第 0 個是主螢幕（有選單列的那個）
         conv = lambda r: (round(r.o.x), round(H0 - r.o.y - r.s.h), round(r.o.x + r.s.w), round(H0 - r.o.y))
-        out.append((conv(f), conv(v)))
+        safe_top = (round(msg(s, 'safeAreaInsets', restype=NSEdgeInsets).top)
+                    if msg(s, 'respondsToSelector:', _sel('safeAreaInsets'), restype=c_bool, argtypes=(c_void_p,)) else 0)
+        out.append((conv(f), conv(v), safe_top))
     return out
+
+def _screens():
+    """[(frame, visibleFrame)]，已換成左上角原點：(l, t, r, b)"""
+    return [(f, v) for f, v, _ in _screen_infos()]
 
 def monitor_areas():
     """所有螢幕的工作區（扣掉選單列和 Dock），由左到右。「下」就是地板（Dock 上緣）"""
@@ -378,11 +387,21 @@ def window_platforms(min_w, headroom):
 
 def fullscreen_app(own=None):
     """最前面的一般視窗蓋滿整個螢幕（全螢幕影片、遊戲）？
-    註：Mac 的全螢幕 App 在自己的 Space，Clawd 本來就不會出現在那裡；這裡讓它照 Windows 版一樣鑽下去躲好"""
-    frames = [f for f, v in _screens()]
-    for wid, pid, layer, alpha, rc, on in _windows():
+    註：Mac 的全螢幕 App 在自己的 Space，Clawd 本來就不會出現在那裡；這裡讓它照 Windows 版一樣鑽下去躲好。
+    瀏海機原生全螢幕時視窗從瀏海／選單列下方開始，這時該螢幕沒有桌面層（_DESKTOP_LEVEL）；
+    一般桌面即使把 Dock 設成自動隱藏、視窗拉到最大，桌面層仍在，不會誤判"""
+    wins, infos = _windows(ON_SCREEN), _screen_infos()
+    for wid, pid, layer, alpha, rc, on in wins:
         if layer != 0 or pid == MY_PID or (alpha is not None and alpha < 0.1): continue
-        return any(rc[0] <= f[0] and rc[1] <= f[1] and rc[2] >= f[2] and rc[3] >= f[3] for f in frames)
+        for f, v, safe_top in infos:
+            if rc[0] <= f[0] and rc[1] <= f[1] and rc[2] >= f[2] and rc[3] >= f[3]:
+                return True
+            if (safe_top > 0 and rc[0] <= f[0] and rc[1] <= max(v[1], f[1] + safe_top)
+                    and rc[2] >= f[2] and rc[3] >= f[3]
+                    and not any(ly == _DESKTOP_LEVEL and drc[0] < f[2] and drc[2] > f[0] and drc[1] < f[3] and drc[3] > f[1]
+                                for _, _, ly, _, drc, _ in wins)):
+                return True
+        return False
     return False
 
 # ───────────────────────── Tk 視窗 ─────────────────────────
@@ -427,7 +446,9 @@ def window_handle(win):
         s = msg(t, 'UTF8String', restype=c_char_p) if t else None
         if s and s.decode('utf-8', 'replace') == tag: found = w; break
     win.title(old)
-    if found: _NSW[key] = found
+    if found:
+        _NSW[key] = found
+        win.bind('<Destroy>', lambda e, k=key: _NSW.pop(k, None) if str(e.widget) == k else None, add='+')
     return found
 
 _BEHAVIOR = (1 << 0) | (1 << 4) | (1 << 6)   # 每個桌面（Space）都在、切換桌面時不動、Cmd+` 不會切到它
@@ -438,6 +459,13 @@ def setup_app():
     """不要在 Dock 和 Cmd+Tab 出現（像 Windows 的 WS_EX_TOOLWINDOW）"""
     try: msg(nsapp(), 'setActivationPolicy:', 1, restype=c_bool, argtypes=(c_long,))   # Accessory
     except Exception: pass
+
+def set_floating(win, level=3):
+    """讓無邊框 Tk 視窗（提示泡泡、首次詢問）在 Mac 上真的浮在一般視窗上；overrideredirect 視窗的 -topmost 在 Tk 9 會失效"""
+    h = window_handle(win)
+    if not h: return
+    msg(h, 'setLevel:', level, restype=None, argtypes=(c_long,))
+    msg(h, 'setCollectionBehavior:', _BEHAVIOR, restype=None, argtypes=(c_ulong,))
 
 def set_pet_style(h, clickthrough):
     """桌寵本體、塔：每個桌面都看得到、沒有陰影、可選點擊穿透"""
@@ -645,10 +673,10 @@ def open_path(path):
 
 _lock_fh = None
 def single_instance():
-    """同時只能有一隻：鎖住暫存資料夾裡的一個檔（程式結束鎖就自動放開）。已經有一隻在跑回傳 False"""
+    """同時只能有一隻：鎖住家目錄下固定位置的檔（launchd 和終端機的 TMPDIR 不同，用固定路徑才共用同一個鎖；程式結束鎖就自動放開）。已經有一隻在跑回傳 False"""
     global _lock_fh
     try:
-        _lock_fh = open(os.path.join(tempfile.gettempdir(), 'clawd_pet.lock'), 'w')
+        _lock_fh = open(os.path.expanduser('~/.clawd_pet.lock'), 'w')
         fcntl.flock(_lock_fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
         return True
     except OSError:

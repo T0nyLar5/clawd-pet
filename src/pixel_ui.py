@@ -208,9 +208,9 @@ class Surface:
         return b'P6\n%d %d\n255\n' % (self.w, self.h) + bytes(self.buf)
 
     def rgba(self, key):
-        """每像素 4 bytes 的 RGBA，透明色 key 的地方 alpha=0（Mac 的原生透明視窗 P.Sprite 用）"""
+        """每像素 4 bytes 的 RGBA（預乘 alpha，透明的地方是 0,0,0,0；Mac 的原生透明視窗 P.Sprite 用）"""
         k, b = rgb(key), self.buf
-        return b''.join(bytes(b[i:i + 3]) + (b'\x00' if b[i:i + 3] == k else b'\xff') for i in range(0, len(b), 3))
+        return b''.join(b'\x00\x00\x00\x00' if b[i:i + 3] == k else bytes(b[i:i + 3]) + b'\xff' for i in range(0, len(b), 3))
 
     def show(self, master, img, n, key=None):
         """整數倍 n 放大後整塊蓋進 img（PhotoImage）；最近鄰放大，不會混色。

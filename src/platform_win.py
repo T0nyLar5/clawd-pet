@@ -298,6 +298,8 @@ def frame_handle(win):
 
 def setup_app(): pass
 
+def set_floating(win, level=3): pass
+
 def set_pet_style(h, clickthrough):
     """本體：不上工作列、不搶焦點、置頂；跟隨模式時點擊穿透"""
     ex = user32.GetWindowLongPtrW(h, GWL_EXSTYLE)
